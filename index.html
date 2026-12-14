@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lecture Pad</title>
+<link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&family=Assistant:wght@400;600;700&family=Frank+Ruhl+Libre:wght@400;700&display=swap" rel="stylesheet">
+<script>
+window.MathJax={tex:{inlineMath:[['\\(','\\)']],displayMath:[['\\[','\\]']]},svg:{fontCache:'local'},options:{enableMenu:false},
+startup:{typeset:false,ready(){MathJax.startup.defaultReady();MathJax.startup.promise.then(()=>window.dispatchEvent(new Event('mjready')))}}};
+</script>
+<script async src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js"></script>
+<link rel="stylesheet" href="/static/theme.css">
+<style id="sheetcss">
+.sheet,.sheet *{box-sizing:border-box}
+.sheet{width:794px;background:#fff;color:#1b1b1b;font:17.5px/1.72 'Source Serif 4','Frank Ruhl Libre',Georgia,serif;padding:50px 68px 40px;text-align:start}
+.sheet .ct{min-height:1031px;display:flex;flex-direction:column}
+.sheet .body{flex:1}
+.sheet .sh-top{display:flex;justify-content:space-between;align-items:center;gap:24px;font:13px/1.4 Assistant,Arial,sans-serif;color:#8a857b;padding-bottom:8px}
+.sheet .sh-bar{height:4px;background:#ece8de;border-radius:99px;overflow:hidden;margin-bottom:24px}
+.sheet .sh-bar i{display:block;height:100%;background:linear-gradient(90deg,#1f5fd1,#10955a);border-radius:99px}
+.sheet h1,.sheet h2,.sheet h3{font-family:Assistant,Arial,sans-serif;line-height:1.2;color:#111;margin:1.1em 0 .45em}
+.sheet h1{font-size:34px}.sheet h2{font-size:28px}.sheet h3{font-size:21px}
+.sheet .body>h1:first-child,.sheet .body>h2:first-child{margin-top:.1em}
+.sheet p{margin:0 0 .85em}
+.sheet ul,.sheet ol{margin:0 0 1em;padding-inline-start:1.4em}
+.sheet li{margin:.2em 0}
+.sheet hr{border:0;border-top:1px solid #e7e3da;margin:1.4em 0}
+.sheet blockquote{margin:0 0 1em;padding:.1em 1em;border-inline-start:3px solid #d9d3c4;color:#4a463f}
+.sheet code{font:15px/1.5 ui-monospace,Menlo,Consolas,monospace;background:#f3f1ec;padding:.1em .35em;border-radius:4px;direction:ltr;unicode-bidi:isolate}
+.sheet pre{background:#f6f4ef;padding:14px 16px;border-radius:8px;white-space:pre-wrap;direction:ltr;text-align:left;margin:0 0 1em}
+.sheet pre code{background:none;padding:0}
+.sheet table{border-collapse:collapse;margin:0 0 1em;font-size:16px}
+.sheet td,.sheet th{border:1px solid #ddd8cc;padding:6px 10px}
+.sheet th{background:#f6f4ef}
+.sheet .dm{margin:.5em 0 1em;text-align:center;direction:ltr;max-width:100%;overflow-x:auto;overflow-y:hidden}
+.sheet .dm mjx-container[display=true]{max-width:100%!important;display:block!important}
+.sheet .dm mjx-container[display=true]>svg{max-width:100%!important;height:auto!important}
+.sheet .im{direction:ltr;unicode-bidi:isolate}
+.sheet mjx-container{direction:ltr}
+.sheet mjx-container[display=true]{margin:.4em 0!important}
+.sheet .box{margin:1.1em 0;padding:14px 20px;border-radius:10px}
+.sheet .box-h{font:700 14px/1.3 Assistant,Arial,sans-serif;margin-bottom:6px}
+.sheet .def{background:#f4f1ea}.sheet .def .box-h{color:#6c5a2e}
+.sheet .ex{border:1px solid #e4dfd3}.sheet .ex .box-h{color:#5c574d}
+.sheet .note{background:#f6f4ef}.sheet .note .box-h{color:#6b675f}
+.sheet .thm{background:#eef2fb;border:1px solid #d3def5}.sheet .thm .box-h{color:#2a4d9b}
+.sheet .cast{background:#f5f3ff;border:1px solid #ddd6fe}.sheet .cast .box-h{color:#4f46e5}
+.sheet .zoo{background:#ecfdf5;border:1px solid #bbf7d0}.sheet .zoo .box-h{color:#0f766e}
+.sheet .boundary{background:#fef2f2;border:1px solid #fecaca}.sheet .boundary .box-h{color:#b91c1c}
+.sheet .preview{background:#eff6ff;border-inline-start:4px solid #4f46e5}.sheet .preview .box-h{color:#3730a3}
+.sheet.has-sl{padding:34px 38px 30px}
+.sheet .sl-wrap{margin:0 auto;text-align:center;direction:ltr}
+.sheet .sl-img{display:block;width:100%;height:auto;border-radius:4px;border:1px solid #e7e3da;background:#fff}
+/* Editorial monograph styling for web-generated pages (sharp, non-bubbly; synced LaTeX slides untouched) */
+.sheet.web-gen{padding:48px 66px 40px;color:#18181b}
+.sheet.web-gen .sh-top{font:600 11.5px/1.4 Inter,sans-serif;letter-spacing:.05em;text-transform:uppercase;color:#64748b;padding-bottom:6px}
+.sheet.web-gen .sh-bar{height:2px;background:#e2e8f0;border-radius:0;margin-bottom:26px}
+.sheet.web-gen .sh-bar i{background:#1e3a8a;border-radius:0}
+.sheet.web-gen h1,.sheet.web-gen h2,.sheet.web-gen h3{font-family:'Source Serif 4',Georgia,serif;font-weight:700;letter-spacing:-.01em;color:#0f172a}
+.sheet.web-gen h2{font-size:25px;border-bottom:1px solid #e2e8f0;padding-bottom:6px;margin-bottom:14px}
+.sheet.web-gen .box{border-radius:2px;margin:1.15em 0;padding:12px 18px;border:0;border-inline-start:3px solid #94a3b8;background:#f8fafc}
+.sheet.web-gen .box-h{font:700 11px/1.3 Inter,sans-serif;letter-spacing:.07em;text-transform:uppercase;margin-bottom:7px;color:#475569}
+.sheet.web-gen .box-t{font-family:'Source Serif 4',Georgia,serif;font-size:15px;font-weight:700;letter-spacing:0;text-transform:none;color:#0f172a;margin-inline-start:8px}
+.sheet.web-gen .def{background:#f8fafc;border-inline-start:3px solid #1e3a8a}.sheet.web-gen .def .box-h{color:#1e3a8a}
+.sheet.web-gen .thm{background:#ffffff;border-top:1px solid #cbd5e1;border-bottom:1px solid #cbd5e1;border-inline-start:3px solid #1e3a8a}.sheet.web-gen .thm .box-h{color:#1e3a8a}
+.sheet.web-gen .proof{background:transparent;border-inline-start:1.5px solid #94a3b8;padding:4px 16px}.sheet.web-gen .proof .box-h{color:#475569;font-style:italic;letter-spacing:.04em}
+.sheet.web-gen .ex{background:#ffffff;border-inline-start:2.5px solid #475569;border-bottom:1px solid #e2e8f0}.sheet.web-gen .ex .box-h{color:#334155}
+.sheet.web-gen .cast{background:#fafafc;border:1px solid #e2e8f0;border-inline-start:3px solid #4338ca}.sheet.web-gen .cast .box-h{color:#4338ca}
+.sheet.web-gen .zoo{background:#f9fcfb;border-top:1px solid #cbd5e1;border-bottom:1px solid #cbd5e1;border-inline-start:3px solid #0f766e}.sheet.web-gen .zoo .box-h{color:#0f766e}
+.sheet.web-gen .boundary{background:#fdf8f8;border-inline-start:3px solid #991b1b}.sheet.web-gen .boundary .box-h{color:#991b1b}
+.sheet.web-gen .preview{background:transparent;border-inline-start:2px solid #334155;padding:6px 14px;font-size:15.5px;color:#334155}.sheet.web-gen .preview .box-h{color:#334155}
+.sheet.web-gen .note{background:#f8f9fa;border-inline-start:2.5px solid #64748b}
+.sheet.web-gen .check{background:#ffffff;border:1px solid #cbd5e1;border-top:3px solid #1e3a8a;border-inline-start:1px solid #cbd5e1;padding:14px 18px}.sheet.web-gen .check .box-h{color:#1e3a8a}
+.sheet.web-gen .ans{height:132px;margin-top:8px;background:repeating-linear-gradient(to bottom,transparent 0 32px,#dce3ee 32px 33px)}
+.sheet.web-gen .fb{background:#fdfaf3;border:1px solid #eadcc0;border-inline-start:3px solid #b45309;border-radius:2px;padding:12px 18px 8px;margin:0 0 22px;font:15.5px/1.62 Inter,sans-serif;color:#292524}
+.sheet.web-gen .fb .box-h{font:700 11px/1.3 Inter,sans-serif;letter-spacing:.07em;text-transform:uppercase;color:#92400e}
+.sheet.web-gen .tag{border-radius:2px;border:1px solid #1e3a8a;background:#f8fafc;color:#1e3a8a;font:700 10.5px/1.4 Inter,sans-serif;letter-spacing:.07em;text-transform:uppercase;padding:2px 8px}
+.sheet.web-gen .notes .box-h{font:700 10.5px/1.3 Inter,sans-serif;letter-spacing:.07em;text-transform:uppercase;color:#94a3b8}
+.sheet .pin-box{margin:16px 0 6px;padding:11px 16px;border-radius:2px;background:#f7fbfa;border:1px solid #d1e7e2;border-inline-start:3px solid #0f766e;font:15.5px/1.6 'Source Serif 4',Georgia,serif;color:#18181b;position:relative}
+.sheet .pin-h{display:flex;align-items:center;justify-content:space-between;font:700 10.5px/1.3 Inter,sans-serif;letter-spacing:.07em;text-transform:uppercase;color:#0f766e;margin-bottom:6px}
+.sheet .pin-x{border:0;background:none;color:#64748b;cursor:pointer;font-size:15px;line-height:1;padding:0 4px}
+.sheet .pin-x:hover{color:#991b1b}
+.sheet .proof{border-inline-start:3px solid #d9d3c4;border-radius:0;padding-block:6px}.sheet .proof .box-h{color:#5c574d;font-style:italic}
+.sheet .box-t{font-weight:600;color:#1b1b1b;margin-inline-start:8px}
+.sheet .qed{text-align:end;font-size:18px;line-height:1}
+.sheet .check{background:#eef3fd;border:1.5px dashed #9db7ea}.sheet .check .box-h{color:#1f5fd1}
+.sheet .ans{position:relative;min-height:132px;height:auto!important;margin-top:8px;background:repeating-linear-gradient(to bottom,transparent 0 32px,#cfdaf0 32px 33px)}
+.sheet .notes .ans{min-height:198px;height:auto!important;background:repeating-linear-gradient(to bottom,transparent 0 32px,#e6e2d8 32px 33px)}
+.sheet .ans-in{display:block;width:100%;min-height:132px;box-sizing:border-box;border:0;outline:none;resize:none;overflow:hidden;background:transparent;color:inherit;font:15.5px/33px Inter,Assistant,sans-serif;padding:0 6px;margin:0;caret-color:var(--gold);cursor:text}
+.sheet .notes .ans-in{min-height:198px}
+.sheet .ans-in::placeholder{color:var(--mut);opacity:.45;font-style:italic;font-size:13px}
+.sheet .fb{background:#fff7d6;border-radius:10px;padding:14px 20px 6px;margin:0 0 26px;font:16px/1.65 Assistant,Arial,sans-serif;color:#3d3520}
+.sheet .fb .box-h{color:#8a6a00}
+.sheet .fb .tr{font-size:14px;color:#7d7155;margin-bottom:8px}
+.sheet .tag{display:inline-block;font:700 12px/1.4 Assistant,Arial,sans-serif;color:#1f5fd1;background:#eef3fd;border-radius:99px;padding:3px 10px;margin-bottom:6px}
+.sheet .wait{color:#a49d8e;font:16px Assistant,Arial,sans-serif}
+.sheet .notes{margin-top:30px}
+.sheet .notes .box-h{color:#a49d8e;font-weight:600}
+.sheet .notes .ans{height:206px;background:repeating-linear-gradient(to bottom,transparent 0 33px,#e6e2d8 33px 34px)}
+.sheet .tbox{position:absolute;z-index:3;min-width:90px;background:rgba(255,255,255,.9);border:1px solid transparent;border-radius:6px;padding:4px 8px;font:16px/1.5 Assistant,Arial,sans-serif}
+.sheet .tbt{outline:none;white-space:pre-wrap;overflow-wrap:anywhere;min-height:1.5em}
+.sheet .foot{text-align:center;font:13px Assistant,Arial,sans-serif;color:#a49d8e;margin-top:22px}
+
+</style>
+</head>
+<body class="home">
+<header class="bar">
+  <button class="brand" id="homeBtn" title="Back to Home & Library"><img src="/static/favicon.svg" alt="" style="width:24px;height:24px;object-fit:contain;flex:none"><span id="brandTitle">Lecture Pad</span></button>
+  <button class="tb lec" id="tocBtn" aria-label="Toggle Outline Sidebar" title="Show / Hide Outline"><svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg></button>
+  <div class="tools lec" role="toolbar" aria-label="Annotation Tools">
+    <button class="tb" data-tool="hand" aria-pressed="true" title="Pan / Scroll: Drag page (D, or hold Space)"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/><path d="M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></svg></button>
+    <button class="tb" data-tool="pen" aria-pressed="false" title="Pen (P)"><svg viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/></svg></button>
+    <button class="tb" data-tool="hl" aria-pressed="false" title="Highlighter (H)"><svg viewBox="0 0 24 24"><path d="M9 14l6-9 4 3-6 9z"/><path d="M9 14l-1 3 2 1 3-1"/><path d="M4 21h9"/></svg></button>
+    <button class="tb" data-tool="eraser" aria-pressed="false" title="Eraser: Drag over stroke or click text box (E)"><svg viewBox="0 0 24 24"><path d="M4 15l8-8 6 6-6 6H8z"/><path d="M9 20h11M8 11l6 6"/></svg></button>
+    <button class="tb" data-tool="sel" aria-pressed="false" title="Snip a region & ask about it in Side Chat (S)"><svg viewBox="0 0 24 24"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4" /><path d="M10 10l7 3-3 1-1 3z"/></svg></button>
+    <button class="tb" data-tool="text" aria-pressed="false" title="Text Box (T)"><svg viewBox="0 0 24 24"><path d="M5 7V5h14v2M12 5v14M9 19h6"/></svg></button>
+    <span class="ink-sws">
+      <span class="sep"></span>
+      <button class="sw" data-c="#60a5fa" aria-pressed="true" aria-label="Frost Blue"><i style="background:#60a5fa"></i></button>
+      <button class="sw" data-c="#eab308" aria-pressed="false" aria-label="Warm Gold"><i style="background:#eab308"></i></button>
+      <button class="sw" data-c="#4ade80" aria-pressed="false" aria-label="Cedar Green"><i style="background:#4ade80"></i></button>
+      <button class="sw" data-c="#f87171" aria-pressed="false" aria-label="Crimson"><i style="background:#f87171"></i></button>
+      <button class="sw" data-c="#1f5fd1" aria-pressed="false" aria-label="Classic Ink Blue"><i style="background:#1f5fd1"></i></button>
+    </span>
+    <span class="ink-acts">
+      <span class="sep"></span>
+      <button class="tb" id="undoBtn" title="Undo (u or Ctrl+Z)" disabled><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg></button>
+      <button class="tb" id="treeBtn" title="Undo History Tree (Shift+U)"><svg viewBox="0 0 24 24"><circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="12" r="2"/><path d="M6 7v10M6 9c0 3 4 3 10 3"/></svg></button>
+      <button class="tb" id="redoBtn" title="Redo (Ctrl+R or Ctrl+Y)" disabled><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 000 12h3"/></svg></button>
+      <button class="tb" id="clearBtn" title="Clear all ink & text boxes on this page"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
+    </span>
+    <button class="tb" id="fingerBtn" hidden aria-pressed="false" title="Touchscreen: Finger draws (Off: Finger scrolls)"><svg viewBox="0 0 24 24"><path d="M8 13V5a1.5 1.5 0 013 0v6"/><path d="M11 10.5a1.5 1.5 0 013 0V12"/><path d="M14 11.5a1.5 1.5 0 013 0V16c0 3-2 5.5-5.5 5.5-2.6 0-4-1.4-5.6-4L4.6 15a1.4 1.4 0 012.3-1.6L8 15"/></svg></button>
+    <span class="sep"></span>
+    <button class="tb" id="zOut" aria-label="Zoom Out">−</button>
+    <button class="zl" id="zl" title="Fit to width">100%</button>
+    <button class="tb" id="zIn" aria-label="Zoom In">+</button>
+  </div>
+  <button class="btn ghost lec chatb" id="chatBtn" aria-label="Side Chat" title="Side Chat (i or /) · Escape returns to page, second Escape closes"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg><span>Chat</span></button>
+  <span class="homesp"></span>
+  <button id="opBtn" type="button" hidden title="Studio Operator · Persistent Workspace & Dev Agent (Ctrl+Shift+M)">⚡ Operator</button>
+  <button id="cfgBtn" type="button" class="tb" title="AI Backend, API Keys & Local Paths Settings" aria-label="Settings" style="font-size:15px">⚙️</button>
+  <select id="themeSel" aria-label="Color theme" title="Select Dark Color Scheme" style="height:34px;padding:0 8px;border:1px solid var(--line);border-radius:4px;background:var(--well);color:var(--ink);font:600 12px var(--mono);cursor:pointer">
+    <option value="__random__">🎲 Pick Random</option>
+    <option value="evergreen">🌲 Green</option>
+    <option value="fall">🍂 Fall</option>
+    <option value="winter">❄️ Winter</option>
+    <option value="catppuccin">☕ Catppuccin</option>
+    <option value="tokyonight">🗼 Tokyo Night</option>
+    <option value="kanagawa">🌊 Kanagawa</option>
+    <option value="rosepine">🌹 Rosé Pine</option>
+    <option value="crt">🟢 Phosphor CRT</option>
+    <option value="deepspace">🌌 Deep Space</option>
+    <option value="cybervoid">🧪 Cyber Void</option>
+    <option value="paint">🎨 Paint (Celeste)</option>
+  </select>
+  <div class="bar-more-wrap">
+    <button class="tb" id="barMoreBtn" aria-label="Display &amp; Export Options" title="Paper Mode, Light/Dark, PDF Export &amp; Help" style="font:700 16px var(--mono)">⋯</button>
+    <div id="barMorePop" hidden>
+      <button class="btn ghost lec" id="paperBtn" title="Toggle Dark Slate-Paper / Ivory Paper + Zathura PDF Recolor">🌙 Dark Sheet</button>
+      <button class="btn ghost" id="lightBtn" title="Toggle Light / Dark Mode">☀️ Light</button>
+      <button class="btn ghost lec lonly" id="pdfBtn" title="Export annotated lecture to PDF">📄 Export PDF</button>
+      <button class="btn ghost" id="helpBtn" aria-label="Keyboard Shortcuts &amp; Help" title="Shortcuts &amp; Help (?)">❓ Shortcuts &amp; Help</button>
+    </div>
+  </div>
+  <div class="booknav" aria-label="Page Navigation"><button class="tb" id="pgPrev" title="Previous Page (Shift+K)" aria-label="Previous Page"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button><input id="pgIn" inputmode="numeric" autocomplete="off" aria-label="Page number" title="Jump to page (:)"><span id="pgTot"></span><button class="tb" id="pgNext" title="Next Page (Shift+J)" aria-label="Next Page"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button></div>
+  <button class="btn pri lec lonly" id="sendBtn">Submit Page</button>
+</header>
+<button type="button" id="schedMini" hidden title="Today's schedule · Click to inspect full day"><span class="sm-tag" id="smTag">SCHED</span><span class="sm-txt" id="smTxt">Loading…</span></button>
+
+<div class="layout">
+  <aside id="toc" class="lec">
+    <div id="tocGrip" title="Drag to resize · Double-click to reset"></div>
+    <div id="tocIn">
+      <div class="toc-tools"><button type="button" class="tt bkonly" id="ocAll" title="Collapse all chapters">Collapse</button><button type="button" class="tt bkonly" id="oeAll" title="Expand all chapters">Expand</button><button type="button" class="fsb" id="tfsDn" aria-label="Decrease outline font size">A−</button><button type="button" class="fsb" id="tfsUp" aria-label="Increase outline font size" style="font-size:16px">A+</button></div>
+      <h2 id="tocTitle"></h2>
+      <div class="mut" id="tocMeta"></div>
+      <button type="button" class="btn ghost" id="testBtn2" style="margin-top:10px;height:38px;font-size:13.5px">Test Antigravity Connection</button>
+      <div class="toc-ped lonly">
+        <button type="button" class="btn ghost" id="rosBtn" title="Course Rosetta Stone & Locked Conventions">🗿 Rosetta Stone</button>
+        <button type="button" class="btn ghost" id="fbBtn" title="4-Axis Pedagogical Retrospective">🧠 Debrief</button>
+      </div>
+      <button type="button" class="btn ghost lonly" id="tocBranchBtn" title="Create a new version of this lecture with updated guidelines without overwriting this one" style="width:100%;height:34px;font-size:12.5px;margin-bottom:6px">🔀 Compose New Version (Keep This One)</button>
+      <button type="button" class="btn ghost lonly" id="tocDoneBtn" title="Mark this lecture completed (hides it from active Lectures list)" style="width:100%;height:34px;font-size:12.5px;margin-bottom:6px">✓ Mark Completed</button>
+      <button type="button" class="btn ghost lonly" id="tocRenameBtn" title="Rename this lecture or auto-generate a title from its slides" style="width:100%;height:34px;font-size:12.5px;margin-bottom:6px">✨ Rename / Auto-Name</button>
+      <button type="button" class="btn ghost lonly" id="revealAllBtn" hidden style="width:100%;height:36px;font-size:13px;margin-bottom:6px"></button>
+      <div id="tocLitBox" class="toc-lit lonly" hidden></div>
+      <div id="tocRoadBox" class="toc-rm lonly" hidden></div>
+      <div class="tocset lonly">
+        <label><span>Page Authoring Model</span><select id="tocModel"></select></label>
+        <label><span>Thinking Effort</span><select id="tocEff"><option value="">Default</option><option value="low">Low · Fast</option><option value="medium">Medium</option><option value="high">High · Deep</option></select></label>
+        <div class="mut" id="tocSetNote"></div>
+      </div>
+      <ol id="parts" class="lonly"></ol>
+      <div id="bookToc"></div>
+      <div class="ver">v44 · Antigravity Studio</div>
+    </div>
+  </aside>
+  <div id="homebg" aria-hidden="true"></div>
+  <svg id="arazCrestBg" viewBox="0 0 1172 702" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+
+<g font-family="JetBrains Mono, DejaVu Sans Mono, monospace" font-size="13.5" font-weight="700" xml:space="preserve">
+<text x="32" y="40.0">                                                                <tspan class="s1">=</tspan> <tspan class="s2">-</tspan><tspan class="s1">==</tspan>                                                               </text>
+<text x="32" y="54.5">                                                               <tspan class="s2">-</tspan> <tspan class="g2">#</tspan><tspan class="g3">*</tspan><tspan class="g2">#</tspan> <tspan class="s2">-</tspan>                                                              </text>
+<text x="32" y="69.0">                                                              <tspan class="s2">-</tspan> <tspan class="g2">#</tspan><tspan class="g1">@</tspan><tspan class="g3">++</tspan><tspan class="g2">#</tspan> <tspan class="s1">=</tspan>                                                             </text>
+<text x="32" y="83.5">                                                             <tspan class="s2">-</tspan> <tspan class="g2">#</tspan><tspan class="g1">@@</tspan><tspan class="g3">++*</tspan><tspan class="g2">#</tspan><tspan class="s2">-</tspan>                                                             </text>
+<text x="32" y="98.0">                                                           <tspan class="s1">=</tspan> <tspan class="s3">:</tspan><tspan class="g3">*</tspan><tspan class="g2">#</tspan><tspan class="g1">@@</tspan><tspan class="g3">+++</tspan><tspan class="g2">*</tspan> <tspan class="s1">=</tspan>                                                            </text>
+<text x="32" y="112.5">                                                          <tspan class="s2">-</tspan> <tspan class="c1">^</tspan><tspan class="c2">&amp;</tspan><tspan class="g3">+</tspan><tspan class="g1">@@@</tspan><tspan class="g3">++++</tspan><tspan class="s1">=</tspan><tspan class="s2">-</tspan>                                                            </text>
+<text x="32" y="127.0">                                                        <tspan class="s1">=</tspan> <tspan class="s2">-</tspan>  <tspan class="c1">^</tspan><tspan class="g3">*</tspan><tspan class="g1">@@@</tspan><tspan class="g3">++++</tspan><tspan class="g2">#</tspan><tspan class="s1">=</tspan>                                                            </text>
+<text x="32" y="141.5">                                                      <tspan class="s2">-</tspan> <tspan class="g2">#</tspan><tspan class="c2">&amp;</tspan><tspan class="c1">^</tspan><tspan class="c2">&amp;&amp;&amp;</tspan><tspan class="g3">*</tspan><tspan class="g1">@@@</tspan><tspan class="g3">++++</tspan><tspan class="g2">*</tspan><tspan class="s2">-</tspan>                                                            </text>
+<text x="32" y="156.0">                                                      <tspan class="s1">=</tspan><tspan class="g2">#</tspan><tspan class="g3">*</tspan><tspan class="g1">#@</tspan><tspan class="g2">#</tspan><tspan class="s2">--</tspan><tspan class="g2">#</tspan><tspan class="g1">@@@</tspan><tspan class="g3">++++</tspan><tspan class="g2">#</tspan><tspan class="s1">=</tspan>   <tspan class="s1">=</tspan> <tspan class="s2">-</tspan>                                                      </text>
+<text x="32" y="170.5">                                                      <tspan class="s2">-</tspan><tspan class="g2">*</tspan><tspan class="g3">+*</tspan><tspan class="g1">@@@</tspan><tspan class="s1">=</tspan><tspan class="g2">#</tspan><tspan class="g1">@@@</tspan><tspan class="g3">++++</tspan><tspan class="g2">#</tspan><tspan class="s1">=</tspan>  <tspan class="s2">-</tspan> <tspan class="g2">#</tspan> <tspan class="s1">=</tspan>                                                     </text>
+<text x="32" y="185.0">                                                      <tspan class="s1">=</tspan><tspan class="g2">*</tspan><tspan class="g3">++*</tspan><tspan class="g1">#@</tspan><tspan class="g2">#</tspan><tspan class="g3">*</tspan><tspan class="g1">@@@</tspan><tspan class="g3">++++</tspan><tspan class="g2">#</tspan><tspan class="s1">=</tspan> <tspan class="s2">-</tspan> <tspan class="g2">#*</tspan> <tspan class="s2">-</tspan>                                                     </text>
+<text x="32" y="199.5">                                                      <tspan class="s2">-</tspan> <tspan class="g3">*+++</tspan><tspan class="g2">#</tspan><tspan class="g1">@</tspan><tspan class="g3">*</tspan><tspan class="g1">@@@</tspan><tspan class="g3">++++</tspan><tspan class="g2">#</tspan><tspan class="s2">--</tspan><tspan class="g1">##</tspan><tspan class="g2">#</tspan><tspan class="g3">*</tspan> <tspan class="s1">=</tspan>                                                     </text>
+<text x="32" y="214.0">                                                     <tspan class="s1">=</tspan> <tspan class="s2">-</tspan><tspan class="c1">^</tspan><tspan class="g2">#</tspan><tspan class="g3">*++</tspan><tspan class="g2">#*</tspan><tspan class="g1">@@@</tspan><tspan class="g3">++++</tspan><tspan class="g2">#</tspan> <tspan class="g2">#</tspan><tspan class="g1">@@</tspan><tspan class="g3">**</tspan> <tspan class="s1">=</tspan>                                                     </text>
+<text x="32" y="228.5">                                                     <tspan class="s2">-</tspan> <tspan class="c1">^</tspan><tspan class="c2">&amp;&amp;&amp;&amp;</tspan><tspan class="g3">++*</tspan><tspan class="g1">@@@</tspan><tspan class="g3">++++</tspan><tspan class="g2">#</tspan> <tspan class="g1">#@</tspan><tspan class="g2">#</tspan><tspan class="g3">+*</tspan> <tspan class="s1">=</tspan>                                                     </text>
+<text x="32" y="243.0">                                                      <tspan class="s1">=</tspan> <tspan class="g2">*</tspan><tspan class="c1">^^</tspan><tspan class="c2">&amp;&amp;&amp;</tspan><tspan class="g3">*</tspan><tspan class="g1">@@@</tspan><tspan class="g3">++++</tspan><tspan class="g2">#</tspan><tspan class="g1">#@@</tspan><tspan class="g3">*+*</tspan> <tspan class="s1">=</tspan>                                                     </text>
+<text x="32" y="257.5">                                                     <tspan class="s2">-</tspan><tspan class="s1">=</tspan> <tspan class="g2">#</tspan><tspan class="g3">*</tspan><tspan class="g1">@@</tspan><tspan class="s1">=</tspan><tspan class="s2">-</tspan><tspan class="g2">#</tspan><tspan class="g1">@@@</tspan><tspan class="g3">++++</tspan><tspan class="g2">#</tspan><tspan class="g1">@@@</tspan><tspan class="g3">++*</tspan> <tspan class="s2">-</tspan>                                                     </text>
+<text x="32" y="272.0">                                                   <tspan class="s1">=</tspan> <tspan class="c1">^</tspan><tspan class="c2">&amp;&amp;</tspan><tspan class="g3">++*</tspan><tspan class="g2">#</tspan><tspan class="g1">@</tspan><tspan class="g2">#*#</tspan><tspan class="g1">@@</tspan><tspan class="g3">++++</tspan><tspan class="g2">#</tspan><tspan class="g1">@@</tspan><tspan class="g2">*</tspan><tspan class="g3">++</tspan><tspan class="g2">#</tspan><tspan class="s1">=</tspan>                                                      </text>
+<text x="32" y="286.5">                                                    <tspan class="s1">=</tspan><tspan class="s2">-</tspan> <tspan class="c1">^^</tspan><tspan class="g3">*+++</tspan><tspan class="g2">*#</tspan><tspan class="g1">@#</tspan><tspan class="g2">#</tspan><tspan class="g3">++++</tspan><tspan class="g2">#</tspan><tspan class="g1">#@</tspan><tspan class="g3">*+</tspan><tspan class="g2">*</tspan> <tspan class="s2">-</tspan> <tspan class="s2">-</tspan>  <tspan class="s1">=</tspan>                                                 </text>
+<text x="32" y="301.0">                                                    <tspan class="s1">=</tspan>   <tspan class="s2">-</tspan><tspan class="c1">^</tspan><tspan class="g3">**++++*</tspan><tspan class="g2">#</tspan><tspan class="g1">@</tspan><tspan class="g2">#</tspan><tspan class="g3">*+</tspan><tspan class="g1">@##</tspan><tspan class="g3">+</tspan><tspan class="g2">*</tspan> <tspan class="s2">-</tspan><tspan class="s1">=</tspan><tspan class="s2">-</tspan> <tspan class="g2">#*</tspan><tspan class="s2">-</tspan><tspan class="s1">=</tspan>                                                </text>
+<text x="32" y="315.5">                                                 <tspan class="s1">=</tspan> <tspan class="s2">-</tspan> <tspan class="s2">-</tspan><tspan class="c1">^</tspan><tspan class="c2">&amp;</tspan><tspan class="c1">^</tspan><tspan class="c2">&amp;&amp;&amp;</tspan><tspan class="g3">++++++*</tspan><tspan class="g2">#</tspan><tspan class="g1">@</tspan><tspan class="g2">#</tspan><tspan class="g1">@#</tspan><tspan class="g2">##</tspan><tspan class="g1">@@@</tspan> <tspan class="g2">###</tspan><tspan class="g3">+</tspan> <tspan class="s2">-</tspan>                                                </text>
+<text x="32" y="330.0">                                                 <tspan class="s2">--</tspan><tspan class="c2">&amp;&amp;&amp;</tspan><tspan class="c1">^^</tspan><tspan class="g3">*</tspan><tspan class="c2">&amp;&amp;&amp;&amp;&amp;</tspan><tspan class="g3">*</tspan><tspan class="g2">#</tspan><tspan class="g3">*+++*</tspan><tspan class="g2">#</tspan><tspan class="g1">@</tspan><tspan class="g2">#</tspan><tspan class="g1">@</tspan><tspan class="s1">=</tspan><tspan class="g2">#</tspan><tspan class="g1">@@</tspan><tspan class="g2">#</tspan><tspan class="g1">@@</tspan><tspan class="g3">**</tspan> <tspan class="s2">-</tspan>                                                </text>
+<text x="32" y="344.5">                                                 <tspan class="s1">=</tspan> <tspan class="c1">^</tspan><tspan class="c2">&amp;&amp;&amp;&amp;</tspan><tspan class="g3">+</tspan><tspan class="g2">##</tspan><tspan class="g3">*</tspan><tspan class="c2">&amp;&amp;</tspan><tspan class="g3">*</tspan><tspan class="g1">@@@</tspan><tspan class="g3">++++</tspan><tspan class="g2">#</tspan><tspan class="g1">@</tspan><tspan class="g2">#</tspan><tspan class="s1">=</tspan><tspan class="g2">###</tspan><tspan class="g1">@@</tspan><tspan class="g3">*+</tspan><tspan class="g2">*</tspan><tspan class="s2">-</tspan>                                                 </text>
+<text x="32" y="359.0">                                              <tspan class="s2">----</tspan>  <tspan class="s2">-</tspan><tspan class="c1">^^^</tspan><tspan class="g3">+*</tspan><tspan class="g2">#</tspan><tspan class="g1">@@</tspan><tspan class="g2">#*#</tspan><tspan class="g1">@@</tspan><tspan class="g3">++++</tspan><tspan class="s1">=</tspan><tspan class="g1">#@#</tspan><tspan class="g2">#</tspan><tspan class="g3">*</tspan><tspan class="g1">@@</tspan><tspan class="g2">#</tspan><tspan class="g3">+*</tspan> <tspan class="s2">-</tspan>                                                 </text>
+<text x="32" y="373.5"> <tspan class="s1">=</tspan>                                            <tspan class="s2">--</tspan><tspan class="c1">^</tspan><tspan class="c2">&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;</tspan><tspan class="g3">++*</tspan><tspan class="g2">#</tspan><tspan class="g1">#@@@#</tspan><tspan class="g3">*++*</tspan><tspan class="g1">@@</tspan><tspan class="g2">#</tspan><tspan class="g1">#</tspan><tspan class="g3">*</tspan><tspan class="g1">#@</tspan><tspan class="g2">#</tspan><tspan class="g3">+*</tspan><tspan class="g2">#</tspan><tspan class="s2">-</tspan><tspan class="s1">=</tspan>                                                 </text>
+<text x="32" y="388.0"><tspan class="s2">-</tspan> <tspan class="s3">:</tspan><tspan class="s2">-</tspan><tspan class="s1">=</tspan>                               <tspan class="s2">-</tspan><tspan class="s1">=</tspan> <tspan class="s1">=</tspan>    <tspan class="s1">===</tspan><tspan class="s2">-</tspan>  <tspan class="s2">-</tspan><tspan class="c2">&amp;&amp;</tspan><tspan class="c1">^</tspan><tspan class="c2">&amp;&amp;&amp;&amp;&amp;</tspan><tspan class="g3">++++</tspan><tspan class="g2">*#</tspan><tspan class="g1">@@</tspan><tspan class="g2">#</tspan><tspan class="g3">*</tspan><tspan class="g2">#</tspan><tspan class="g1">@@@#@@@</tspan><tspan class="g3">+*</tspan> <tspan class="s2">-</tspan><tspan class="s1">=</tspan> <tspan class="g2">#</tspan> <tspan class="s1">=</tspan>      <tspan class="s2">-</tspan>   <tspan class="s1">=</tspan>                              <tspan class="s2">-</tspan><tspan class="s1">=</tspan> <tspan class="s2">--</tspan></text>
+<text x="32" y="402.5"><tspan class="s2">-</tspan> <tspan class="s3">:</tspan><tspan class="s2">-</tspan><tspan class="s3">:</tspan><tspan class="s2">-</tspan><tspan class="s1">==</tspan><tspan class="s2">-</tspan>                 <tspan class="s1">========</tspan>   <tspan class="s3">:</tspan><tspan class="s2">-</tspan><tspan class="s3">:</tspan><tspan class="s2">---</tspan>  <tspan class="s3">:</tspan><tspan class="c1">^^^</tspan><tspan class="c2">&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;</tspan><tspan class="g3">++++*</tspan><tspan class="g2">#</tspan><tspan class="g1">@@</tspan><tspan class="g2">#</tspan><tspan class="g1">#@@</tspan><tspan class="s1">=</tspan><tspan class="g1">@@</tspan><tspan class="g2">*#</tspan>    <tspan class="g2">*</tspan><tspan class="g3">+</tspan><tspan class="s1">=</tspan>     <tspan class="s2">--</tspan> <tspan class="s2">-</tspan><tspan class="s3">:</tspan><tspan class="s2">-</tspan>   <tspan class="s1">=======</tspan><tspan class="s2">-</tspan>                 <tspan class="s1">==</tspan><tspan class="s2">-</tspan> <tspan class="s2">--</tspan><tspan class="s3">:</tspan> </text>
+<text x="32" y="417.0"><tspan class="s3">:</tspan> <tspan class="s3">:</tspan><tspan class="s1">===</tspan><tspan class="s2">-----------------------------</tspan><tspan class="s1">=</tspan><tspan class="s2">---</tspan><tspan class="s1">==</tspan><tspan class="s2">-----</tspan><tspan class="s4">_</tspan><tspan class="c3">%%%%%%%%</tspan><tspan class="c2">&amp;&amp;&amp;&amp;&amp;&amp;&amp;</tspan><tspan class="g3">*</tspan><tspan class="g1">#</tspan><tspan class="g2">#</tspan><tspan class="g3">*++</tspan><tspan class="g2">*</tspan><tspan class="g1">#@</tspan><tspan class="g2">*</tspan><tspan class="g1">@</tspan><tspan class="s2">-</tspan><tspan class="g2">#</tspan><tspan class="g1">#</tspan><tspan class="s1">=====</tspan><tspan class="g2">##</tspan><tspan class="g3">+</tspan>       <tspan class="s2">-</tspan><tspan class="s1">==</tspan><tspan class="s3">:</tspan><tspan class="s2">-</tspan><tspan class="s1">=</tspan><tspan class="s2">------------------------------</tspan><tspan class="s1">==</tspan><tspan class="s2">--</tspan><tspan class="s3">:</tspan></text>
+<text x="32" y="431.5"> <tspan class="s3">:</tspan> <tspan class="s2">--</tspan><tspan class="s1">=================================</tspan><tspan class="s2">---</tspan><tspan class="s1">======</tspan><tspan class="s2">--</tspan><tspan class="s3">:</tspan><tspan class="c2">&amp;</tspan><tspan class="c3">%%</tspan><tspan class="c2">&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;</tspan><tspan class="g3">*</tspan><tspan class="g1">@@@</tspan><tspan class="g3">++++</tspan><tspan class="g2">#</tspan><tspan class="g1">@@</tspan><tspan class="g2">#</tspan><tspan class="g1">@</tspan><tspan class="g2">#</tspan><tspan class="s1">=</tspan><tspan class="s2">-</tspan><tspan class="g1">@#@</tspan><tspan class="g2">#</tspan><tspan class="g3">+</tspan><tspan class="g2">#</tspan><tspan class="s2">-</tspan><tspan class="s1">=======</tspan><tspan class="s2">--</tspan><tspan class="s1">==================================</tspan><tspan class="s2">-</tspan><tspan class="s3">:</tspan><tspan class="s2">-</tspan> </text>
+<text x="32" y="446.0">     <tspan class="s3">:</tspan><tspan class="s2">-</tspan><tspan class="s3">:</tspan><tspan class="s2">----------------------------------</tspan><tspan class="s3">::</tspan><tspan class="s2">----</tspan><tspan class="s1">======</tspan><tspan class="s2">--</tspan><tspan class="s3">:</tspan><tspan class="c2">&amp;&amp;&amp;&amp;&amp;</tspan><tspan class="g3">*</tspan><tspan class="g1">@@@</tspan><tspan class="g3">+++++</tspan><tspan class="g2">#</tspan><tspan class="g1">@@@@@</tspan><tspan class="g2">#</tspan><tspan class="g1">@@</tspan><tspan class="g2">#</tspan><tspan class="g3">+</tspan><tspan class="g2">*</tspan><tspan class="s1">==</tspan><tspan class="s2">----</tspan><tspan class="s3">:</tspan><tspan class="s2">-----------------------------------</tspan><tspan class="s3">:</tspan><tspan class="s2">-</tspan><tspan class="s3">:</tspan> <tspan class="s2">-</tspan>  </text>
+<text x="32" y="460.5">       <tspan class="s3">:</tspan><tspan class="s2">-</tspan><tspan class="s1">==================================</tspan><tspan class="s2">---</tspan><tspan class="s3">:</tspan><tspan class="g3">*</tspan><tspan class="s3">::</tspan><tspan class="c3">%%%%%%%%</tspan><tspan class="c2">&amp;&amp;&amp;&amp;</tspan><tspan class="g3">*</tspan><tspan class="g1">@@@</tspan><tspan class="g3">+++++*</tspan><tspan class="g1">@@@</tspan><tspan class="g2">*</tspan><tspan class="g1">@@</tspan><tspan class="g2">#</tspan><tspan class="g3">*+</tspan><tspan class="g2">#</tspan><tspan class="s1">====</tspan><tspan class="s2">---</tspan><tspan class="s1">===================================</tspan><tspan class="s3">:</tspan><tspan class="s2">-</tspan>      </text>
+<text x="32" y="475.0">        <tspan class="s2">---</tspan><tspan class="s1">=================</tspan><tspan class="s2">------------------</tspan><tspan class="s3">:</tspan><tspan class="s4">_</tspan><tspan class="s3">:</tspan><tspan class="c2">&amp;&amp;</tspan><tspan class="c3">%%%%%%%%</tspan><tspan class="c2">&amp;&amp;&amp;</tspan><tspan class="g3">*</tspan><tspan class="g1">@@@</tspan><tspan class="g3">+++++*</tspan><tspan class="g1">@@</tspan><tspan class="g2">#</tspan><tspan class="g1">@</tspan><tspan class="g2">#</tspan><tspan class="g3">*</tspan><tspan class="g2">*</tspan><tspan class="g1">#</tspan><tspan class="s1">=</tspan><tspan class="s2">----</tspan><tspan class="s3">:</tspan><tspan class="s2">-------------------</tspan><tspan class="s1">=================</tspan><tspan class="s2">-</tspan><tspan class="s3">:</tspan>        </text>
+<text x="32" y="489.5">          <tspan class="s3">::::</tspan><tspan class="s2">-------------</tspan><tspan class="s1">====================</tspan><tspan class="s2">--</tspan><tspan class="s3">::::::::</tspan><tspan class="c2">&amp;&amp;&amp;</tspan><tspan class="g3">*</tspan><tspan class="g2">#</tspan><tspan class="g1">@@@@</tspan><tspan class="g2">*##</tspan><tspan class="g1">@@</tspan><tspan class="g2">#</tspan><tspan class="g1">@@</tspan><tspan class="g2">#*#</tspan><tspan class="s2">----</tspan><tspan class="s3">::</tspan><tspan class="s2">--</tspan><tspan class="s1">====================</tspan><tspan class="s2">-------------</tspan><tspan class="s3">::</tspan><tspan class="s2">-</tspan><tspan class="s3">:</tspan>          </text>
+<text x="32" y="504.0">            <tspan class="s2">-</tspan> <tspan class="s3">:</tspan><tspan class="s2">-</tspan><tspan class="s1">===============</tspan><tspan class="s2">-----------------</tspan><tspan class="s3">:</tspan><tspan class="s2">-</tspan><tspan class="s1">=</tspan><tspan class="s2">-</tspan><tspan class="s3">:</tspan><tspan class="s2">-</tspan><tspan class="s3">:</tspan><tspan class="c2">&amp;</tspan><tspan class="c3">%%</tspan><tspan class="g3">+*</tspan><tspan class="g2">*************</tspan><tspan class="g3">**</tspan><tspan class="s2">--</tspan><tspan class="s1">=</tspan><tspan class="s2">---</tspan><tspan class="s1">======</tspan><tspan class="s2">--------------</tspan><tspan class="s1">===============</tspan><tspan class="s2">--</tspan><tspan class="s3">:</tspan> <tspan class="s3">:</tspan>           </text>
+<text x="32" y="518.5">             <tspan class="s3">:</tspan> <tspan class="s3">::</tspan><tspan class="s2">--------</tspan><tspan class="s3">::</tspan><tspan class="s2">-----</tspan><tspan class="s1">==============</tspan><tspan class="s3">::</tspan><tspan class="c3">%%%%%%%%%%%%</tspan><tspan class="g3">+++++***+++*</tspan><tspan class="g2">**</tspan><tspan class="s2">--</tspan><tspan class="s3">:</tspan><tspan class="s2">--------</tspan><tspan class="s1">===============</tspan><tspan class="s2">------</tspan><tspan class="s3">:</tspan><tspan class="s2">--------</tspan><tspan class="s3">:</tspan><tspan class="s2">-</tspan>               </text>
+<text x="32" y="533.0">                           <tspan class="s3">:</tspan><tspan class="s2">--</tspan><tspan class="s1">========</tspan><tspan class="s2">--------</tspan><tspan class="s3">::</tspan><tspan class="c3">%%%%%%%%%%%%%%</tspan><tspan class="g3">+</tspan><tspan class="g2">#</tspan><tspan class="g1">@</tspan><tspan class="g2">#*</tspan><tspan class="g3">*</tspan><tspan class="g2">*</tspan><tspan class="g3">*</tspan><tspan class="g2">##</tspan><tspan class="s3">::</tspan><tspan class="s2">-</tspan><tspan class="s3">:</tspan><tspan class="s2">--</tspan><tspan class="s1">========</tspan><tspan class="s2">--------</tspan><tspan class="s1">=========</tspan><tspan class="s2">--</tspan><tspan class="s3">:</tspan>                          </text>
+<text x="32" y="547.5">                             <tspan class="s2">-</tspan><tspan class="s3">:</tspan><tspan class="s2">---</tspan><tspan class="s3">::</tspan><tspan class="s2">---</tspan><tspan class="s1">========</tspan><tspan class="s2">-</tspan><tspan class="s3">::</tspan><tspan class="c2">&amp;</tspan><tspan class="c3">%%%%%%%%%%%</tspan><tspan class="g3">+</tspan><tspan class="g2">*</tspan><tspan class="g1">@##</tspan><tspan class="g2">###</tspan><tspan class="g3">*</tspan><tspan class="s2">---</tspan><tspan class="s1">=====</tspan><tspan class="s2">-------</tspan><tspan class="s1">=======</tspan><tspan class="s2">---</tspan><tspan class="s3">:::</tspan><tspan class="s2">---</tspan><tspan class="s3">::</tspan>                            </text>
+<text x="32" y="562.0">                                    <tspan class="s3">::</tspan><tspan class="s2">-------</tspan><tspan class="s3">:::::</tspan><tspan class="c2">&amp;</tspan><tspan class="c3">%%%%%%%%%%%</tspan><tspan class="g3">+</tspan><tspan class="g2">###*</tspan><tspan class="g3">+++</tspan><tspan class="g2">#</tspan><tspan class="s1">====</tspan><tspan class="s2">---</tspan><tspan class="s1">=======</tspan><tspan class="s2">-</tspan><tspan class="s3">:::</tspan><tspan class="s2">-------</tspan><tspan class="s3">:</tspan>                                   </text>
+<text x="32" y="576.5">                                               <tspan class="s3">::</tspan><tspan class="c2">&amp;&amp;</tspan><tspan class="c3">%%%%%</tspan><tspan class="c2">&amp;&amp;&amp;</tspan><tspan class="c3">%</tspan><tspan class="g3">+*</tspan><tspan class="g1">#</tspan><tspan class="g2">#</tspan><tspan class="g3">*++**+</tspan><tspan class="g2">#</tspan><tspan class="s2">-</tspan><tspan class="s1">=====</tspan><tspan class="s2">-</tspan><tspan class="s3">::</tspan><tspan class="s2">----</tspan><tspan class="s3">::</tspan>                                              </text>
+<text x="32" y="591.0">                                                 <tspan class="s3">:</tspan> <tspan class="s3">:</tspan> <tspan class="c1">^</tspan><tspan class="s3">::</tspan><tspan class="s2">--</tspan><tspan class="s3">:</tspan><tspan class="s4">_</tspan><tspan class="g3">+++*</tspan><tspan class="g2">#</tspan><tspan class="g1">@#</tspan><tspan class="g2">#</tspan><tspan class="g3">++</tspan><tspan class="g2">#</tspan><tspan class="s2">-</tspan><tspan class="s3">::</tspan><tspan class="s2">----</tspan><tspan class="s3">:</tspan><tspan class="s2">-</tspan>                                                    </text>
+<text x="32" y="605.5">                                                        <tspan class="s3">:</tspan><tspan class="s2">-</tspan><tspan class="s3">::</tspan><tspan class="g3">*</tspan><tspan class="s2">-</tspan><tspan class="g3">*</tspan><tspan class="g2">#</tspan><tspan class="g1">@@</tspan><tspan class="g2">##</tspan><tspan class="g3">*+</tspan><tspan class="g2">#</tspan><tspan class="s2">--</tspan><tspan class="s3">:::</tspan>                                                        </text>
+<text x="32" y="620.0">                                                           <tspan class="s3">:</tspan><tspan class="s2">-</tspan> <tspan class="g2">*#</tspan><tspan class="g1">@</tspan><tspan class="g2">###</tspan><tspan class="g3">*+</tspan><tspan class="g2">*</tspan> <tspan class="s3">:</tspan>                                                           </text>
+<text x="32" y="634.5">                                                          <tspan class="s3">:</tspan> <tspan class="g3">*+**</tspan><tspan class="g2">#*</tspan><tspan class="g3">*+++**</tspan> <tspan class="s2">-</tspan>                                                          </text>
+<text x="32" y="649.0">                                                          <tspan class="s3">:</tspan> <tspan class="g3">*++++++++++*</tspan> <tspan class="s2">-</tspan>                                                          </text>
+<text x="32" y="663.5">                                                            <tspan class="g2">************</tspan><tspan class="s2">-</tspan>                                                           </text>
+</g></svg>
+  <canvas id="cedarBg" aria-hidden="true"></canvas>
+  <main id="viewer" tabindex="-1">
+    <div class="home-wrap" id="home">
+      <header class="hero">
+        <div class="hero-row">
+          <div class="hero-main">
+            <div class="hero-kicker"><i></i><span id="heroKicker">lecture-pad · local studio</span></div>
+            <h1 id="heroTitle">Lecture Pad</h1>
+            <div class="splash-line" id="splashLine" title="Click to cycle motto">// Making the impossible merely very hard.</div>
+            <p class="lead">Interactive AI lecture &amp; PDF study workbench. Compose unhurried monograph courses page by page with live handwriting &amp; TikZ diagrams, or annotate any PDF with multimodal Side Chat.</p>
+          </div>
+          <div class="ascii-wx" id="asciiWx">
+            <div class="ascii-wx-h">
+              <span id="mwTitle">┌─ LECTUREFETCH</span>
+              <div class="mw-tabs" role="tablist" aria-label="Dashboard widget mode">
+                <button type="button" data-mw="fetch" aria-pressed="true" title="System &amp; Library telemetry">FETCH</button>
+                <button type="button" data-mw="diag" aria-pressed="false" title="Daily commutative diagram">DIAG</button>
+                <button type="button" data-mw="sched" aria-pressed="false" title="Today's schedule">SCHED</button>
+                <button type="button" data-mw="wx" aria-pressed="false" title="Live weather (configure in Settings)">WX</button>
+              </div>
+            </div>
+            <div class="mw-pane" data-mwp="fetch">
+              <div class="mw-fetch">
+                <pre aria-hidden="true">   /\
+  /^^\
+ /^^^^\
+══╬##╬══
+  |##|</pre>
+                <div class="mw-kv" id="mwFetchKv">
+                  <div><b>HOST:</b><span id="mfHost">lecture-pad</span></div>
+                  <div><b>AI:</b><span id="mfAgy">checking…</span></div>
+                  <div><b>THEME:</b><span id="mfTheme">green</span></div>
+                  <div><b>ROADMAP:</b><span id="mfRoad">optional</span></div>
+                  <div><b>LIBRARY:</b><span id="mfLib">loading…</span></div>
+                </div>
+              </div>
+            </div>
+            <div class="mw-pane" data-mwp="diag" hidden>
+              <div class="mw-diag-wrap">
+                <div class="mw-diag-svg" id="mwDiagBox"></div>
+                <div class="mw-diag-f"><b id="mwDiagTitle">Diagram</b><button type="button" class="mw-mini-btn" id="mwDiagNext" title="Cycle commutative diagram">↻ Next</button></div>
+              </div>
+            </div>
+            <div class="mw-pane" data-mwp="sched" hidden>
+              <div class="mw-sched" id="mwSchedBody"><span style="color:var(--mut)">Loading today's schedule…</span></div>
+            </div>
+            <div class="mw-pane" data-mwp="wx" hidden>
+              <div class="ascii-wx-b" id="wxClick" style="cursor:pointer" title="Click to refresh live weather">
+                <pre id="wxArt" aria-hidden="true">   \  /
+ _ /"".-.
+   \_(   ).
+   /(___(__)</pre>
+                <div class="ascii-wx-meta">
+                  <div class="ascii-wx-temp" id="wxTemp">--°C</div>
+                  <div class="ascii-wx-desc" id="wxDesc">Loading weather…</div>
+                  <div class="ascii-wx-sub" id="wxSub">wind -- · hum --</div>
+                  <div class="ascii-wx-sub" id="wxTime">Configure in ⚙️ Settings</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </header>
+      <div class="home-grid">
+        <div class="cover">
+          <h2 class="ch" id="formHeading">Compose New Lecture</h2>
+          <p class="warn" id="noAI" hidden>No AI provider configured yet. Click <button type="button" class="pbtn" id="openCfgFromWarn" style="margin:0 4px">⚙️ Settings</button> to add a Gemini API key, OpenAI/Ollama endpoint, or Antigravity CLI (<code>agy</code>).</p>
+          <div class="f" id="startForm">
+            <label><span>Topic (can be left blank when attaching source files)</span><input type="text" id="topic" maxlength="300" placeholder="e.g., Spectral Theorem & Functional Calculus, or Attention Mechanisms from First Principles"></label>
+            <label><span>Prior Background Override (optional — your profile below is loaded automatically)</span><textarea id="bg" maxlength="1500" placeholder="Optional lecture-specific note, e.g.: Assume undergrad linear algebra & analysis; emphasize geometric intuition and concrete examples"></textarea></label>
+            <label><span>Required Topics / Milestones (optional, one per line)</span><textarea id="topics" maxlength="3000" placeholder="e.g.:&#10;1. Core definitions & motivating example&#10;2. Main theorem with step-by-step proof&#10;3. Worked edge-case calculations & pitfalls"></textarea></label>
+            <div><span class="lbl">Source Material & Sliced Excerpts (optional)</span>
+              <label class="drop" id="drop" tabindex="0"><input type="file" id="refIn" accept="image/*,.pdf,.pptx,.docx,.txt,.md,.tex,.csv,.json" multiple hidden><span>Drag & drop, paste (Ctrl+V), click to browse, or click <b>🚀 Compose</b> on any Roadmap node / <b>🎓 To Lecture</b> on any Library PDF</span></label>
+              <div class="thumbs" id="thumbs"></div><div class="hint" id="refHint"></div></div>
+            <fieldset><legend>Target Length</legend><div class="seg" id="durSeg">
+              <label><input type="radio" name="dur" value="auto" checked><span>✨ Auto</span></label>
+              <label><input type="radio" name="dur" value="15"><span>15m</span></label>
+              <label><input type="radio" name="dur" value="30"><span>30m</span></label>
+              <label><input type="radio" name="dur" value="45"><span>45m</span></label>
+              <label><input type="radio" name="dur" value="60"><span>1 hr</span></label>
+              <label><input type="radio" name="dur" value="90"><span>1.5 hrs</span></label>
+              <label><input type="radio" name="dur" value="120"><span>2 hrs</span></label>
+              <label><input type="radio" name="dur" value="180"><span>3 hrs</span></label>
+              <label><input type="radio" name="dur" value="240"><span>4 hrs</span></label>
+              <label><input type="radio" name="dur" value="360"><span>6 hrs</span></label>
+            </div><div class="dur-row"><div class="hint" id="durHint"></div><button type="button" class="dur-sug" id="durSugBtn" title="Calculate recommended runtime from topics & attached PDFs">✨ Suggest from Topics</button></div></fieldset>
+            <div class="row">
+              <label><span>Composer / Syllabus Model</span><select id="mBuild"></select></label>
+              <label><span>Live Teaching & Reply Model</span><select id="mTeach"></select></label>
+              <label><span>Thinking Effort</span><select id="effort"><option value="">Default</option><option value="low">Low · Fast</option><option value="medium" selected>Medium · Balanced</option><option value="high">High · Thorough</option></select></label>
+            </div>
+            <fieldset><legend>Lecture Language</legend><div class="seg">
+              <label><input type="radio" name="lang" value="en" checked><span>English</span></label>
+              <label><input type="radio" name="lang" value="he"><span>Hebrew (עברית)</span></label>
+              <label><input type="radio" name="lang" value="ru"><span>Russian (Русский)</span></label>
+            </div></fieldset>
+            <label class="chk res-mode-box" id="resModeWrap"><input type="checkbox" id="resModeChk"><span><b>🔬 Research Co-Exploration Mode</b> (for open research questions: frame candidate definitions, test concrete toy specializations, and probe obstructions instead of textbook exposition)</span></label>
+            <div style="display:grid;gap:10px" id="pedMemWrap">
+              <label class="chk"><input type="checkbox" id="usePedMem" checked><span>Use Student Background Profile + Pedagogical Notes + Optional Roadmap Spine</span></label>
+              <div class="prof-bar">
+                <span class="pname">Active Profile: <code id="profNameLbl">profile.example.md</code></span>
+                <label class="pbtn" style="display:inline-flex;align-items:center"><input type="file" id="profFileIn" accept=".md,.txt,.markdown" hidden>📂 Import Profile</label>
+                <button type="button" class="pbtn" id="profEditBtn">✏️ View / Edit</button>
+                <a href="/api/profile/download" class="pbtn" id="profDlBtn" style="display:inline-flex;align-items:center;text-decoration:none">⬇️ Download .md</a>
+              </div>
+            </div>
+            <label><span>Version / Custom Guidelines Note (optional — great for branching v2 with new focus)</span><input type="text" id="verNote" maxlength="240" placeholder="e.g., v2 — More concrete worked examples; skip introductory review"></label>
+            <input type="hidden" id="verGroup" value="">
+            <input type="hidden" id="linkedNodeId" value="">
+            <p class="hint" id="connHint">Running locally with persistent disk storage in <code>data/</code>. Configure AI provider &amp; paths in <b>⚙️ Settings</b>.</p>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+              <button type="button" class="btn pri go" id="goBtn" style="flex:1;min-width:160px">Start Lecture</button>
+              <button type="button" class="btn go" id="blankLecBtn" title="Open an empty interactive lecture right now — ask questions in Side Chat and generate slides on the spot" style="height:44px;padding:0 14px;font:700 13.5px var(--mono);border-color:var(--gold);color:var(--gold)">📝 Blank Lecture</button>
+            </div>
+            <button type="button" class="btn ghost" id="testBtn" style="justify-self:start">Test Antigravity Connection</button>
+          </div>
+        </div>
+
+        <section class="libcol">
+          <div id="jobsBox" class="jobs-box" hidden></div>
+          <div class="libtabs" role="tablist" aria-label="Workspace Views">
+            <button role="tab" id="tabRoad" aria-selected="true">🗺️ Roadmap <span id="roadCount"></span></button>
+            <button role="tab" id="tabLec" aria-selected="false">🎓 Lectures <span id="libCount"></span></button>
+            <button role="tab" id="tabBook" aria-selected="false">📚 Library <span id="bookCount"></span></button>
+          </div>
+          <div class="resync-row" id="resyncRow">
+            <button type="button" class="resync-btn" id="resyncBtn" title="Re-scan roadmap.md, studio folders, and ~/Documents (strictly read-only)">🔄 Refresh Studios, Roadmap & Documents</button>
+          </div>
+
+          <div id="roadSec" class="libsec">
+            <div id="roadFront"></div>
+            <div id="roadList" class="rm-list"><p class="mut">Loading roadmap.md…</p></div>
+          </div>
+
+          <div id="lecSec" class="libsec" hidden>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+              <label class="chk" style="font:600 12.5px var(--mono);color:var(--mut);gap:8px;align-items:center;cursor:pointer;margin:0"><input type="checkbox" id="showDoneChk"><span>Show completed (<span id="doneCnt">0</span>)</span></label>
+            </div>
+            <input type="search" id="libQ" placeholder="Search lectures…" aria-label="Search my lectures" hidden>
+            <div id="lib"><p class="mut">Loading…</p></div>
+            <div id="libNote"></div>
+          </div>
+
+          <div id="bookSec" class="libsec" hidden>
+            <label class="bdrop" id="bdrop" tabindex="0"><input type="file" id="bookIn" accept="application/pdf,.pdf" hidden><b>+ Add External PDF</b><span>All PDFs under <code>~/Documents</code> are indexed automatically below! Drop an external file here anytime.</span></label>
+            <div class="bviews" id="bookViews">
+              <div class="vseg" role="group" aria-label="Library Organization">
+                <button type="button" id="bvSmart" aria-pressed="true">⭐ Smart Shelves</button>
+                <button type="button" id="bvTree" aria-pressed="false">📁 Folder Tree</button>
+              </div>
+              <button type="button" class="mini" id="bvExpAll" title="Expand all shelves/folders">Expand All</button>
+              <button type="button" class="mini" id="bvColAll" title="Collapse all shelves/folders">Collapse All</button>
+            </div>
+            <input type="search" id="bookQ" placeholder="Search by title, filename, or folder path in ~/Documents…" aria-label="Search library">
+            <div id="books"><p class="mut">Loading…</p></div>
+            <div id="bookNote"></div>
+          </div>
+        </section>
+      </div>
+      <div class="ver">v44 · Antigravity Studio</div>
+    </div>
+    <div id="doc"></div>
+  </main>
+
+  <aside id="splitPdf" hidden aria-label="Split Source PDF">
+    <div id="splitGrip" title="Drag to resize · Double-click to reset"></div>
+    <div class="spdf-h">
+      <span class="spdf-t" id="spdfTitle">📖 Source PDF</span>
+      <label style="display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--mut)">p.<input id="spdfPg" class="spdf-pg" inputmode="numeric" aria-label="PDF page number"></label>
+      <button type="button" class="spdf-btn" id="spdfGo" title="Jump to page">Go</button>
+      <a class="spdf-btn" id="spdfExt" href="#" target="_blank" rel="noopener" title="Open in new browser tab">↗</a>
+      <button type="button" class="spdf-btn" id="spdfClose" title="Close Split PDF">×</button>
+    </div>
+    <iframe id="splitPdfFrame" title="Split Source PDF Viewer"></iframe>
+  </aside>
+
+  <aside id="chat" aria-label="Side Chat">
+    <div id="chatGrip" title="Drag to resize width · Double-click to reset"></div><div class="rz l" data-rz="l" title="Resize"></div><div class="rz r" data-rz="r" title="Resize"></div>
+    <div class="ch-h" id="chatHead"><b>Lecture Chat</b><select id="chatModel" aria-label="Chat model"></select><button class="fsb" id="fsDn" aria-label="Decrease text size" style="font-size:13px">A−</button><button class="fsb" id="fsUp" aria-label="Increase text size" style="font-size:17px">A+</button><button class="tb" id="popBtn" aria-pressed="false" title="Float window / Dock to side"><svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-8 8"/><path d="M18 14v6H4V6h6"/></svg></button><button class="tb" id="chatX" aria-label="Close chat"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="persona-bar">
+      <span>Persona:</span>
+      <select id="chatPersona" aria-label="Chat persona">
+        <option value="neutral">Neutral (Lecturer)</option>
+        <option value="socratic">Socratic (Guided Discovery)</option>
+        <option value="copilot">Playful Co-Pilot</option>
+        <option value="mentor">Composed Mentor</option>
+        <option value="drill">Tactical Drill Coach</option>
+      </select>
+      <span class="p-hint" id="personaHint">rigorous · direct</span>
+    </div>
+    <div id="deliverBar" class="deliver-bar" hidden>
+      <button type="button" id="deliverBtn" title="Walk through this slide right in the chat">🎙️ Deliver Slide</button>
+      <button type="button" class="sec" id="altExBtn" title="Ask for a fresh example or different angle on this page">🔄 Diff Ex</button>
+      <button type="button" class="sec" id="regenBeatBtn" hidden title="Regenerate fresh walkthrough for this slide">↻</button>
+      <button type="button" class="sec" id="clearChatBtn" style="margin-inline-start:auto" title="Clear chat messages for this lecture">🗑 Clear</button>
+    </div>
+    <div id="chatScope" class="scope-ban" hidden></div>
+    <div id="msgs"></div>
+    <div class="ch-f" id="chatForm">
+      <div id="chCtx"></div>
+      <div id="selChip" hidden><img id="selImg" alt="Selected region"><span id="selTxt"></span><button type="button" class="fsb" id="selX" aria-label="Clear selection">×</button></div>
+      <textarea id="cq" dir="auto" placeholder="Ask about what you're reading… (Enter to send, Shift+Enter for newline)"></textarea>
+      <div class="ch-row">
+        <button type="button" class="tb" id="attBtn" aria-pressed="false" title="Attach snapshot of the current page with your ink"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+        <span class="mut" id="attTxt" style="flex:1;font-size:13px"></span>
+        <button type="button" class="btn pri" id="cqBtn">Send</button>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<div id="pop" hidden role="dialog" aria-labelledby="popH">
+  <h3 id="popH">Next Page</h3>
+  <div class="mut" id="popInfo"></div>
+  <label><span class="mut">Model for Next Page</span><select id="popModel"></select></label>
+  <label class="chk"><input type="checkbox" id="aheadChk" checked><span>Prefetch the next page in the background while I read so it opens instantly.</span></label>
+  <label class="chk"><input type="checkbox" id="gradeInkChk"><span>Reply to my handwriting on this page (skipped automatically if the page has no ink).</span></label>
+  <textarea id="note" placeholder="Optional typed note (leave blank to advance without a reply)"></textarea>
+  <div class="pb">
+    <button class="btn pri" id="goNext">Advance to Next Page<small>Instant if pre-fetched · replies only to your note or checked handwriting</small></button>
+    <button class="btn" id="goClar">Unpack on a Side-Board<small>Writes a focused clarification page on this point without advancing the syllabus</small></button>
+  </div>
+</div>
+
+<div id="utree" hidden role="dialog" aria-labelledby="utH">
+  <div class="ut-h"><b id="utH">Undo History Tree</b><span id="utState" class="mut"></span><button class="tb" id="utX" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div id="utBody"></div>
+  <div class="ut-f mut"><kbd>u</kbd>/<kbd>Ctrl+Z</kbd> undo · <kbd>Ctrl+R</kbd> redo · <kbd>g-</kbd> <kbd>g+</kbd> step across branches · click any state to jump</div>
+</div>
+
+<div id="delDlg" hidden role="dialog" aria-modal="true" aria-labelledby="delH">
+  <div class="dl-box">
+    <h3 id="delH"></h3>
+    <p class="mut" id="delInfo"></p>
+    <label><span class="mut">Type <b>delete</b> to confirm:</span><input type="text" id="delIn" autocomplete="off"></label>
+    <div class="dl-b"><button type="button" class="btn danger" id="delGo" disabled>Confirm</button><button type="button" class="btn" id="delNo">Cancel</button></div>
+  </div>
+</div>
+
+<div id="helpDlg" hidden role="dialog" aria-modal="true" aria-labelledby="helpH">
+  <div class="hp-box"><div class="hp-h"><h3 id="helpH">Keyboard Shortcuts & Controls</h3><button class="tb" id="helpX" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="hp-body" id="helpBody"></div></div>
+</div>
+
+<div id="rosDlg" class="mdl-bg" hidden role="dialog" aria-modal="true" aria-labelledby="rosH">
+  <div class="mdl-box">
+    <div class="mdl-h"><h3 id="rosH">🗿 Course Rosetta Stone & Locked Conventions</h3><button class="tb" id="rosX" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="mdl-b" id="rosBody"></div>
+  </div>
+</div>
+
+<div id="fbDlg" class="mdl-bg" hidden role="dialog" aria-modal="true" aria-labelledby="fbH">
+  <div class="mdl-box narrow">
+    <div class="mdl-h"><h3 id="fbH">🧠 4-Axis Pedagogical Retrospective</h3><button class="tb" id="fbX" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="mdl-b">
+      <p class="mut" style="margin:0">Extracts transferable root-cause lessons and appends them to <code>lecture_pad/data/pedagogical_notes.md</code> so future courses improve automatically.</p>
+      <div class="fb-grid">
+        <label><span>1. Hit Examples ("Do More Like This")</span><textarea id="fbHit" placeholder="Which concrete examples or calculations made the abstract definition click?"></textarea></label>
+        <label><span>2. Miss / Weak Examples ("Kill or Rethink")</span><textarea id="fbMiss" placeholder="What felt unmotivated, sloggy, or reliant on unfamiliar background?"></textarea></label>
+        <label><span>3. Explanation Pace & Proof/Diagram Clarity</span><textarea id="fbPace" placeholder="Where did an explanation skip motivation/proof strategy, or linger too long?"></textarea></label>
+        <label><span>4. Missing Canonical Examples & Structural Arc</span><textarea id="fbArc" placeholder="Was a key example (e.g. 2-Vect) missing, or did formalism arrive before motivation?"></textarea></label>
+      </div>
+      <div id="fbOut" class="fb-res" hidden></div>
+      <div class="dl-b">
+        <button type="button" class="btn pri" id="fbSave">Extract Lessons & Save to Memory</button>
+        <button type="button" class="btn" id="fbCancel">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="profDlg" class="mdl-bg" hidden role="dialog" aria-modal="true" aria-labelledby="profH">
+  <div class="mdl-box">
+    <div class="mdl-h"><h3 id="profH">👤 Personal Background & Pedagogical Preferences</h3><button class="tb" id="profX" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="mdl-b">
+      <p class="mut" style="margin:0">Automatically injected into syllabus composition and live page authoring when enabled. Edit directly, import any <code>.md</code> file, or reset to default (<code>profile.example.md</code>).</p>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <label style="font-weight:700;font-size:14px">Profile Name: <input type="text" id="profNameIn" style="height:36px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--bar);color:var(--ink);font:14px ui-monospace,monospace;width:310px" dir="ltr"></label>
+        <label class="btn" style="height:36px;line-height:34px;font-size:13.5px;cursor:pointer"><input type="file" id="profFileIn2" accept=".md,.txt,.markdown" hidden>📂 Import File…</label>
+        <button type="button" class="btn ghost" id="profResetBtn" style="height:36px;font-size:13.5px">↺ Reset to Default Profile</button>
+      </div>
+      <textarea id="profTxt" spellcheck="false"></textarea>
+      <div class="dl-b">
+        <button type="button" class="btn pri" id="profSaveBtn">Save Active Profile</button>
+        <button type="button" class="btn" id="profCancelBtn">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<svg id="zathuraSvg" aria-hidden="true" style="position:fixed;width:0;height:0;pointer-events:none"><defs><filter id="zathuraRecolor" color-interpolation-filters="sRGB"><feColorMatrix id="zathuraMat" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 1 0"/></filter></defs></svg>
+<div id="status" hidden role="status"><i class="dot"></i><span id="stTxt"></span><button id="stBtn">Stop</button></div>
+<footer id="arazBar" aria-label="Statusline">
+  <div class="ab-l"><span class="ab-mode" id="abMode">HOME</span><span id="abTitle">Making the impossible merely very hard.</span></div>
+  <div class="ab-r">
+    <div id="spWrap">
+      <button type="button" class="sp-btn" id="spConnBtn" title="Connect Spotify to control playback on your phone or laptop">♫ Connect Spotify</button>
+      <span id="spCtrls" hidden style="display:inline-flex;align-items:center;gap:5px">
+        <button type="button" class="sp-ic" id="spPrev" title="Previous track" aria-label="Previous track"><svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor"><rect x="2" y="3" width="2.2" height="10" rx=".5"/><path d="M13 3.2L5.5 8l7.5 4.8V3.2z"/></svg></button>
+        <button type="button" class="sp-ic" id="spPlay" title="Play / Pause" aria-label="Play or Pause"><svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor"><path d="M4 2.8L13 8l-9 5.2V2.8z"/></svg></button>
+        <button type="button" class="sp-ic" id="spNext" title="Next track" aria-label="Next track"><svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor"><path d="M3 3.2L10.5 8 3 12.8V3.2z"/><rect x="11.8" y="3" width="2.2" height="10" rx=".5"/></svg></button>
+        <button type="button" class="sp-now" id="spNowBtn" title="Devices, volume &amp; playlists"><img id="spArtThumb" class="sp-thumb" alt="" hidden><span class="sp-now-txt" id="spNowTxt">♫ Spotify</span></button>
+      </span>
+    </div>
+    <span class="ab-mut" id="abKeys">[?] help · [S] snip · [i] chat</span>
+    <span id="abBat" class="ab-stat" hidden title="Battery charge"></span>
+    <span id="abClock" class="ab-stat" title="Current local time"></span>
+    <span id="abBrandTag">LECTURE PAD</span>
+  </div>
+</footer>
+<div id="spPop" hidden role="dialog" aria-label="Spotify Connect Control">
+  <div class="sp-ph"><span>♫ SPOTIFY CONNECT</span><div style="display:flex;gap:4px"><button type="button" class="sp-ic" id="spRefBtn" title="Refresh devices &amp; track">↻</button><button type="button" class="sp-ic" id="spCloseBtn" title="Close">×</button></div></div>
+  <div class="sp-track-row">
+    <img id="spArtBig" class="sp-bigart" alt="" hidden>
+    <div class="sp-track"><b id="spTrk">Nothing playing</b><small id="spArt">Open Spotify on your phone to wake Spotify Connect</small><div class="sp-pbar"><i id="spProg"></i></div></div>
+  </div>
+  <div class="sp-vol"><span>🔊</span><input type="range" id="spVol" min="0" max="100" value="60"><span id="spVolLbl">60%</span></div>
+  <div class="sp-sec"><div class="sp-sec-t"><span>Devices (click to transfer)</span></div><div class="sp-list" id="spDevs"></div></div>
+  <details id="spQueueBox" class="sp-qbox">
+    <summary><span>📋 Queue (<span id="spQCnt">0</span>) &amp; Add Songs</span><span style="font-size:10px;opacity:.8">▾</span></summary>
+    <div class="sp-qbody">
+      <div class="sp-srow">
+        <input type="search" id="spSearchIn" placeholder="Search song to add to queue…" autocomplete="off">
+        <button type="button" class="sp-qbtn" id="spSearchBtn" style="height:28px;padding:0 9px">🔍</button>
+      </div>
+      <div class="sp-list" id="spSRes" hidden style="max-height:130px"></div>
+      <div class="sp-sec-t"><span>Up Next</span><span style="display:inline-flex;gap:4px"><button type="button" class="sp-qbtn" id="spQUndo" hidden style="height:20px;font-size:10px;color:var(--gold)" title="Restore removed queue tracks">↺ Restore</button><button type="button" class="sp-qbtn" id="spQRef" style="height:20px;font-size:10px">↻</button></span></div>
+      <div class="sp-list" id="spQList" style="max-height:165px"><span style="color:var(--mut);font-size:11px">Open to load queue…</span></div>
+    </div>
+  </details>
+  <div class="sp-sec"><div class="sp-sec-t"><span>Your Playlists (click to play)</span></div><input type="search" id="spPlFilter" placeholder="Filter playlists…" autocomplete="off"><div class="sp-list" id="spPls"><span style="color:var(--mut);font-size:11px">Loading playlists…</span></div></div>
+  <div class="sp-foot"><span id="spErr" style="color:#f87171"></span><button type="button" class="sp-ic" id="spDiscBtn" style="color:#f87171">Disconnect</button></div>
+</div>
+
+<div id="cfgDlg" class="mdl-bg" hidden role="dialog" aria-modal="true" aria-labelledby="cfgH">
+  <div class="mdl-box" style="max-width:680px">
+    <div class="mdl-h"><h3 id="cfgH">⚙️ Lecture Pad Settings</h3><button class="tb" id="cfgX" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="mdl-b" style="gap:14px;overflow-y:auto;max-height:76vh">
+      <div id="cfgStatusBanner" style="padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--well);font-size:13px">Loading configuration…</div>
+      <div class="f" style="gap:12px">
+        <label><span>AI Provider</span>
+          <select id="cfgProvider">
+            <option value="auto">Auto-detect (agy CLI → Gemini API → OpenAI/Compatible)</option>
+            <option value="gemini">Google Gemini API (API Key)</option>
+            <option value="openai">OpenAI / Compatible API (OpenAI, OpenRouter, Ollama, LM Studio)</option>
+            <option value="agy">Antigravity CLI (agy)</option>
+          </select>
+        </label>
+        <div id="cfgGeminiBox" style="display:grid;gap:8px;padding:10px;border:1px solid var(--line);border-radius:8px">
+          <label><span>Google Gemini API Key <small id="cfgGemHint" class="mut"></small></span>
+            <input type="password" id="cfgGeminiKey" autocomplete="off" placeholder="AIza… (leave blank to keep existing, or set GEMINI_API_KEY env)">
+          </label>
+        </div>
+        <div id="cfgOpenaiBox" style="display:grid;gap:8px;padding:10px;border:1px solid var(--line);border-radius:8px">
+          <label><span>OpenAI-Compatible Base URL</span>
+            <input type="text" id="cfgOpenaiBase" placeholder="https://api.openai.com/v1" dir="ltr">
+          </label>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <button type="button" class="pbtn" data-oai-preset="https://api.openai.com/v1">OpenAI</button>
+            <button type="button" class="pbtn" data-oai-preset="https://openrouter.ai/api/v1">OpenRouter</button>
+            <button type="button" class="pbtn" data-oai-preset="http://localhost:11434/v1">Ollama (Local)</button>
+            <button type="button" class="pbtn" data-oai-preset="http://localhost:1234/v1">LM Studio (Local)</button>
+          </div>
+          <label><span>API Key <small id="cfgOaiHint" class="mut"></small></span>
+            <input type="password" id="cfgOpenaiKey" autocomplete="off" placeholder="sk-… (optional for local Ollama/LM Studio)">
+          </label>
+        </div>
+        <div id="cfgAgyBox" style="display:grid;gap:8px;padding:10px;border:1px solid var(--line);border-radius:8px">
+          <label><span>Antigravity CLI Path (optional — auto-detected on PATH)</span>
+            <input type="text" id="cfgAgyBin" placeholder="/home/user/.local/bin/agy" dir="ltr">
+          </label>
+        </div>
+        <div class="row">
+          <label><span>Default Model ID (optional)</span><input type="text" id="cfgDefModel" placeholder="e.g. gemini-2.5-flash or gpt-4o" dir="ltr"></label>
+          <label><span>Custom Models (comma-separated, optional)</span><input type="text" id="cfgCustomModels" placeholder="e.g. llama3.2, qwen2.5:14b" dir="ltr"></label>
+        </div>
+        <details style="border:1px solid var(--line);border-radius:8px;padding:10px">
+          <summary style="cursor:pointer;font-weight:700;font-size:13.5px">📁 Optional Local Folders, Roadmap, Weather &amp; Spotify</summary>
+          <div class="f" style="gap:10px;margin-top:10px">
+            <label><span>App Title</span><input type="text" id="cfgAppName" placeholder="Lecture Pad"></label>
+            <label><span>Local PDF Library Folder (optional — uploaded PDFs always work without this)</span><input type="text" id="cfgDocsDir" placeholder="/path/to/your/PDFs" dir="ltr"></label>
+            <label><span>Study Roadmap Markdown File (optional)</span><input type="text" id="cfgRoadmapPath" placeholder="/path/to/roadmap.md" dir="ltr"></label>
+            <label><span>LaTeX Lecture Studios Parent Folders (optional, one per line)</span><textarea id="cfgStudioDirs" rows="2" placeholder="/path/to/studios" dir="ltr"></textarea></label>
+            <label><span>Schedule Markdown Folder (optional, containing week.md / schedule.md)</span><input type="text" id="cfgSchedDir" placeholder="/path/to/scheduling" dir="ltr"></label>
+            <label><span>Spotify Developer App Client ID (optional, for Spotify Connect)</span><input type="text" id="cfgSpotifyCid" placeholder="32-char Spotify Client ID" dir="ltr"></label>
+            <label class="chk"><input type="checkbox" id="cfgWxOn"><span>Enable Weather Widget (Open-Meteo, no API key needed)</span></label>
+            <div class="row">
+              <label><span>City Label</span><input type="text" id="cfgWxCity" placeholder="e.g. London"></label>
+              <label><span>Latitude</span><input type="text" id="cfgWxLat" placeholder="51.5074" dir="ltr"></label>
+              <label><span>Longitude</span><input type="text" id="cfgWxLon" placeholder="-0.1278" dir="ltr"></label>
+            </div>
+          </div>
+        </details>
+      </div>
+      <div class="dl-b">
+        <span id="cfgSaveMsg" class="mut" style="margin-inline-end:auto;font-size:13px"></span>
+        <button type="button" class="btn pri" id="cfgSaveBtn">Save Settings</button>
+        <button type="button" class="btn" id="cfgCancelBtn">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="/static/core.js"></script>
+<script src="/static/lecture.js"></script>
+<script src="/static/library.js"></script>
+<script src="/static/widgets.js"></script>
+<script src="/static/operator.js"></script>
+<script src="/static/settings.js"></script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+{
+  "appName": "Lecture Pad",
+  "provider": "auto",
+  "agyBin": "",
+  "geminiApiKey": "",
+  "openaiApiKey": "",
+  "openaiBaseUrl": "https://api.openai.com/v1",
+  "defaultModel": "",
+  "customModels": [],
+  "documentsDir": "",
+  "studioDirs": [],
+  "roadmapPath": "",
+  "pedagogicalMemoryPath": "",
+  "scheduleDir": "",
+  "spotifyClientId": "",
+  "weather": {
+    "enabled": false,
+    "city": "",
+    "lat": null,
+    "lon": null
+  },
+  "operatorEnabled": true
+}

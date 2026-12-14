@@ -1,0 +1,3 @@
+# Core server uses only Python 3.10+ standard library (zero required packages!).
+# Optional dependency for PDF page counting and roadmap PDF slicing:
+pypdf>=4.0.0
