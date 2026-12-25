@@ -8,6 +8,7 @@ and environment variable overrides. Never exposes raw API keys in public views.
 
 from __future__ import annotations
 
+import agent_cli
 import json
 import os
 import shutil
@@ -50,13 +51,15 @@ OPENAI_MODELS: list[list[str]] = [
 def default_config() -> dict[str, Any]:
     return {
         "appName": "Lecture Pad",
-        "provider": "auto",  # auto | agy | gemini | openai
+        "provider": "auto",
+        "modelProfiles": {},
         "agyBin": "",
         "geminiApiKey": "",
         "openaiApiKey": "",
         "openaiBaseUrl": "https://api.openai.com/v1",
         "defaultModel": "",
         "customModels": [],
+        "discoveredModels": [],
         "documentsDir": "",
         "studioDirs": [],
         "roadmapPath": "",
@@ -153,7 +156,7 @@ class ConfigStore:
 
     def _detect_provider(self, cfg: dict[str, Any]) -> str:
         prov = (cfg.get("provider") or "auto").strip().lower()
-        if prov in ("agy", "gemini", "openai"):
+        if prov in ("agy", "gemini", "openai", *agent_cli.NAMES):
             return prov
         # Auto-detection priority: agy CLI -> Gemini API key -> OpenAI API key / local base URL
         if cfg.get("resolvedAgyBin"):
@@ -170,6 +173,11 @@ class ConfigStore:
     def is_ready(self, cfg: dict[str, Any] | None = None) -> tuple[bool, str]:
         c = cfg or self.load_effective()
         prov = c["activeProvider"]
+        if prov in agent_cli.NAMES:
+            label = agent_cli.NAMES[prov]
+            if shutil.which(prov):
+                return True, f"{label} installed · uses CLI account"
+            return False, f"{label} missing. Install {prov} and add it to PATH."
         if prov == "agy":
             if c.get("resolvedAgyBin"):
                 return True, f"Antigravity CLI ({c['resolvedAgyBin']})"
@@ -184,12 +192,16 @@ class ConfigStore:
             if c.get("openaiApiKey") or is_local:
                 return True, f"OpenAI-Compatible API ({base or 'https://api.openai.com/v1'})"
             return False, "OpenAI API key not configured. Add it in Settings or set OPENAI_API_KEY."
-        return False, "No AI provider configured yet. Open ⚙️ Settings to connect Gemini API, OpenAI/Ollama, or Antigravity CLI."
+        return False, "Open Settings to connect an agent, API or local server."
 
     def models_for_provider(self, cfg: dict[str, Any] | None = None) -> list[list[str]]:
         c = cfg or self.load_effective()
         prov = c["activeProvider"]
-        if prov == "agy":
+        if prov in agent_cli.NAMES:
+            base = [[agent_cli.DEFAULT, agent_cli.NAMES[prov] + " · CLI default", "default"]]
+            if prov == "claude":
+                base += [["sonnet", "Sonnet", "default"], ["opus", "Opus", "complex"], ["haiku", "Haiku", "quick"]]
+        elif prov == "agy":
             base = [list(m) for m in AGY_MODELS]
         elif prov == "gemini":
             base = [list(m) for m in GEMINI_MODELS]
@@ -199,6 +211,10 @@ class ConfigStore:
             base = [list(m) for m in GEMINI_MODELS]
 
         seen = {m[0] for m in base}
+        for mid in c.get("discoveredModels", []):
+            if mid and mid not in seen:
+                base.append([mid, mid, "default"])
+                seen.add(mid)
         custom = c.get("customModels") or []
         for item in custom:
             if isinstance(item, str) and item.strip() and item.strip() not in seen:
@@ -243,7 +259,22 @@ class ConfigStore:
                 except Exception:
                     pass
 
+            # Keep existing single-provider configs working. Restore model preferences
+            # on a switch, then apply any explicit edits to the new provider.
+            profiles = cfg["modelProfiles"]
+            fields = ("defaultModel", "customModels", "discoveredModels")
+            if patch.get("provider", cfg["provider"]) != cfg["provider"]:
+                profiles[cfg["provider"]] = {key: cfg[key] for key in fields}
+                target = profiles.get(patch["provider"], {})
+                for key in fields:
+                    cfg[key] = target.get(key, default_config()[key])
             for k, v in (patch or {}).items():
+                if k == "modelProfiles":
+                    continue
+                if k == "discoveredModels":
+                    if isinstance(v, list):
+                        cfg[k] = [m for m in v if isinstance(m, str) and 0 < len(m) < 128][:250]
+                    continue
                 if k not in cfg:
                     continue
                 if k in ("geminiApiKey", "openaiApiKey"):
@@ -299,6 +330,7 @@ class ConfigStore:
             "agyBin": c["agyBin"],
             "resolvedAgyBin": c["resolvedAgyBin"],
             "hasAgy": bool(c["resolvedAgyBin"]),
+            "operatorModels": AGY_MODELS,
             "hasGeminiKey": bool(c["geminiApiKey"]),
             "geminiKeyMasked": _mask_secret(c["geminiApiKey"]),
             "hasOpenaiKey": bool(c["openaiApiKey"]),
@@ -306,6 +338,9 @@ class ConfigStore:
             "openaiBaseUrl": c["openaiBaseUrl"],
             "defaultModel": c["defaultModel"],
             "customModels": c["customModels"],
+            "discoveredModels": c["discoveredModels"],
+            "modelProfiles": c["modelProfiles"],
+            "installed": {p: bool(shutil.which(p)) for p in agent_cli.NAMES},
             "models": self.models_for_provider(c),
             "documentsDir": c["documentsDir"],
             "studioDirs": c["studioDirs"],

@@ -2,7 +2,7 @@
 """
 llm_backend.py — Pluggable streaming LLM + multimodal vision backend for Lecture Pad.
 
-Supports three providers with ZERO external Python dependencies (pure Python 3 stdlib):
+Supports local agents (agent_cli.py) and the following providers with ZERO external Python dependencies (pure Python 3 stdlib):
   1. `agy`    — Antigravity CLI (`agy --output-format stream-json --print`)
   2. `gemini` — Google Gemini REST API (`streamGenerateContent?alt=sse`, vision + JSON mode)
   3. `openai` — OpenAI-compatible REST API (`/chat/completions` with `stream: true`;
@@ -11,6 +11,7 @@ Supports three providers with ZERO external Python dependencies (pure Python 3 s
 
 from __future__ import annotations
 
+import agent_cli
 import base64
 import json
 import os
@@ -109,6 +110,14 @@ def stream_completion(
     Raises RuntimeError with a clean user-facing message on error/cancellation.
     """
     prov = (cfg.get("activeProvider") or "none").lower()
+    if prov in agent_cli.NAMES:
+        instructions = "Answer the study prompt directly. Do not use tools. "
+        if want_json:
+            instructions += "Return only a valid JSON object without Markdown fences. "
+        images = [(mime, base64.b64decode(data)) for mime, data in
+                  _collect_image_parts(images_data_urls or [], image_paths or [])]
+        return agent_cli.complete(prov, shutil.which(prov), model, instructions + "\n\n" + prompt,
+                                  images, on_text, cancel_check, register_proc)
     if prov == "agy":
         return _stream_agy(
             cfg=cfg,
@@ -184,7 +193,7 @@ def _stream_agy(
         agy_bin,
         "--model",
         mid,
-        "--dangerously-skip-permissions",
+        "--sandbox",
         "--disable-slash-commands",
         "--output-format",
         "stream-json",

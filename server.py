@@ -12,6 +12,7 @@ Provides:
 
 from __future__ import annotations
 
+import agent_cli
 import argparse
 import base64
 import json
@@ -498,7 +499,7 @@ def resolve_model_and_effort(model_id: str | None, effort: str | None, cfg: dict
         if mid not in valid_ids:
             mid = default_mid
 
-    return mid, eff
+    return (mid if mid in valid_ids else default_mid), eff
 
 
 def format_input_turns(inp: object) -> str:
@@ -640,6 +641,7 @@ class LecturePadHandler(BaseHTTPRequestHandler):
                         "operatorEnabled": pub["operatorEnabled"],
                         "agyBin": pub["resolvedAgyBin"],
                         "models": pub["models"],
+                        "defaultModel": pub["defaultModel"],
                         "hasPedagogicalMemory": bool(ped_fp and ped_fp.is_file()),
                     }
                 )
@@ -1126,6 +1128,15 @@ class LecturePadHandler(BaseHTTPRequestHandler):
     def do_POST(self) -> None:
         parsed = urlparse(self.path)
         path = parsed.path
+
+        if path == "/api/agents/check":
+            try:
+                provider = json.loads(self._read_body())["provider"]
+                exe = CONFIG.load_effective()["resolvedAgyBin"] if provider == "agy" else None
+                self._send_json(agent_cli.inspect_agent(provider, exe))
+            except (ValueError, KeyError, TypeError) as exc:
+                self._send_json({"error": str(exc)}, 400)
+            return
 
         if path == "/api/jobs/generate":
             try:

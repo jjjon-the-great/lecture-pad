@@ -5,10 +5,10 @@ Semi-persistent background lecture generation job runner with disk checkpoints
 and crash recovery.
 
 Lifecycle per job (stored atomically in `lecture_pad/data/jobs/<job_id>.json`):
-  1. `queued` / `running` (stage: `syllabus`) -> runs `agy` to compose syllabus JSON
+  1. `queued` / `running` (stage: `syllabus`) -> uses the selected provider to compose syllabus JSON
   2. Immediately persists the lecture stub (outline, rosetta, conventions, refNotes)
      to `lecture_pad/data/lectures/<lecture_id>.json` so syllabus work is NEVER lost
-  3. `running` (stage: `page1`) -> runs `agy` to author Page 1, periodically
+  3. `running` (stage: `page1`) -> uses the selected provider to author Page 1, periodically
      checkpointing partial text to disk
   4. Saves completed Page 1 into `data/lectures/<lecture_id>.json`, marks `done`
   5. If the server crashes/restarts mid-job, `recover_interrupted()` marks stale
@@ -262,6 +262,7 @@ class JobManager:
             "effort": payload.get("effort") or "",
             "refText": payload.get("refText") or "",
             "refNames": payload.get("refNames") or [],
+            "provider": self.config_store.load_effective()["activeProvider"],
             "composePrompt": payload.get("composePrompt") or "",
             "page1PromptTemplate": payload.get("page1PromptTemplate") or "",
         }
@@ -314,7 +315,7 @@ class JobManager:
         shutil.rmtree(self.jobs_dir / f"{jid}_shots", ignore_errors=True)
         return {"ok": True}
 
-    def _run_agy(
+    def _run_completion(
         self,
         jid: str,
         prompt: str,
@@ -326,8 +327,14 @@ class JobManager:
         keep_conv: bool = False,
     ) -> tuple[str, str]:
         cfg = self.config_store.load_effective()
+        # A resumed job must not send saved student material to a different account provider.
+        expected = (self._load_job(jid) or {}).get("provider")
+        if expected and cfg["activeProvider"] != expected:
+            raise RuntimeError(f"Select {expected} in Settings before resuming this lecture.")
         eff = effort if effort in ("low", "medium", "high") else ""
-        mid = (model or "").strip() or self.config_store.default_model_id(cfg)
+        mid = (model or "").strip()
+        if mid not in {m[0] for m in self.config_store.models_for_provider(cfg)}:
+            mid = self.config_store.default_model_id(cfg)
 
         def _is_cancelled() -> bool:
             with self._lock:
@@ -384,7 +391,7 @@ class JobManager:
                 job["stageLabel"] = "Stage 1/2 · Designing syllabus, Example Tournament & Rosetta Stone…"
                 self._save_job(job)
 
-                raw_syl, syl_conv_id = self._run_agy(
+                raw_syl, syl_conv_id = self._run_completion(
                     jid,
                     job["composePrompt"] + "\n\nFINAL FORMAT CHECK: Output ONLY a single valid raw JSON object (no markdown fences, no commentary).",
                     job["mBuild"],
@@ -500,7 +507,7 @@ class JobManager:
                     "- Begin with `<part>1</part>` on the first line."
                 )
                 prev_conv = str(lec.get("authorConvId") or "").strip()
-                if prev_conv:
+                if prev_conv and self.config_store.load_effective()["activeProvider"] == "agy":
                     p1_resume_prompt = (
                         f"Now author **Page 1** of the interactive monograph lecture \"{lec['title']}\" that you just designed above (in {lang_desc}).\n"
                         + "\nSTRICT SINGLE-PAGE PACING & NARRATIVE FLOW RULES (CRITICAL — DO NOT VIOLATE):\n"
@@ -511,7 +518,7 @@ class JobManager:
                         "- Begin with `<part>1</part>` on the first line."
                     )
                     try:
-                        raw_p1, p1_conv_id = self._run_agy(
+                        raw_p1, p1_conv_id = self._run_completion(
                             jid,
                             p1_resume_prompt,
                             lec.get("mTeach") or job["mTeach"],
@@ -522,7 +529,7 @@ class JobManager:
                             keep_conv=True,
                         )
                     except Exception:
-                        raw_p1, p1_conv_id = self._run_agy(
+                        raw_p1, p1_conv_id = self._run_completion(
                             jid,
                             p1_prompt,
                             lec.get("mTeach") or job["mTeach"],
@@ -532,7 +539,7 @@ class JobManager:
                             keep_conv=True,
                         )
                 else:
-                    raw_p1, p1_conv_id = self._run_agy(
+                    raw_p1, p1_conv_id = self._run_completion(
                         jid,
                         p1_prompt,
                         lec.get("mTeach") or job["mTeach"],
