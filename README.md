@@ -16,6 +16,7 @@ Compose unhurried monograph-style courses page by page with live handwriting/ink
 - **Pluggable AI Backends:** Works out of the box with:
   - **Google Gemini API** (API key)
   - **OpenAI / OpenAI-Compatible APIs** (OpenAI, OpenRouter, **Ollama**, **LM Studio**, Groq, etc.)
+  - **Codex, Grok Build, Claude Code and Hermes Agent** via the installed CLI
   - **Antigravity CLI (`agy`)** (auto-detected if installed, unlocking the optional Studio Operator drawer)
 - **Customizable Student Profile:** Edit or import a Markdown background & pedagogical preferences sheet (`profile.example.md`) so every lecture matches your exact prerequisites and taste.
 - **Night Terminal Themes & Dark Paper Mode:** 11 color schemes + Zathura-style dark PDF recoloring.
@@ -46,9 +47,26 @@ chmod +x ./lecture
 
 Then open **`http://127.0.0.1:8765`** in your browser.
 
-### 2. Connect an AI Backend
+### 2. Connect an agent or API
 
-Click **⚙️ Settings** in the top-right bar (or set environment variables before starting):
+Open **Settings → Use an existing account**. Choose an agent and sign in with its official command-line application on the machine running the server. Each agent is optional. Lecture Pad starts the installed CLI for study requests and leaves authentication to that CLI. It does not need a copy of your subscription token.
+
+| Choice | Command to run in a terminal | Account and attachments |
+|---|---|---|
+| [Codex](https://developers.openai.com/codex/cli/) | `codex login` | Choose ChatGPT. Supports images with a vision model. |
+| [Grok Build](https://x.ai/cli) | `grok login` | Cursor / Grok account. Text only in this integration. |
+| [Antigravity](https://antigravity.google/docs/cli/headless/) | `agy login` | Google account. Supports images and conversation resume. |
+| [Claude Code](https://code.claude.com/docs/en/quickstart) | `claude auth login` | Choose your Claude account. Text only in this integration. |
+| [Hermes Agent](https://hermes-agent.nousresearch.com/) | `hermes model` | Uses the configured Hermes provider and its billing. Up to one image. |
+
+Use recent CLI versions on the server's PATH. You can also set `AGY_BIN` for Antigravity. **Installed** means the executable was found. **Check account** runs status or model commands without submitting a study prompt. **Check CLI** for Hermes checks the command only. Verify your model and billing in Hermes before use. Plan limits, model availability and any metered charges depend on each account. **Test AI Connection** sends a small prompt and may consume usage.
+
+Choose **Save Settings** to apply your selection. Codex, Grok Build and Antigravity can add discovered IDs to the model menus after an account check. Leave the default model blank to use the provider default, or enter a model ID. Each provider keeps separate preferences. The four new agents return completed answers, and Lecture Pad sends the relevant history with each request. The Studio Operator drawer still runs Antigravity separately.
+
+**Automatic** retains the existing priority of Antigravity, Gemini API and OpenAI-compatible endpoints. The other agents require an explicit choice. For unattended setup, set `LECTURE_PROVIDER` to `codex`, `grok`, `claude`, `hermes`, `agy`, `gemini` or `openai` while the saved provider is automatic.
+
+Under **API keys & local servers**, the existing options remain available.
+
 
 | Provider | In-UI Settings | Environment Variable(s) |
 | :--- | :--- | :--- |
@@ -80,6 +98,7 @@ All optional integrations can be configured in **⚙️ Settings** (or via `data
 lecture-pad/
 ├── server.py               # Local HTTP server & REST/NDJSON streaming API
 ├── config.py               # Unified config store (data/config.json + env vars)
+├── agent_cli.py           # Local agent commands and account checks
 ├── llm_backend.py          # Pluggable streaming LLM + vision engine (agy / Gemini / OpenAI)
 ├── job_manager.py          # Crash-recoverable background lecture generation runner
 ├── documents_library.py    # Optional local PDF scanner + uploaded PDFs

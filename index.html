@@ -177,7 +177,7 @@ startup:{typeset:false,ready(){MathJax.startup.defaultReady();MathJax.startup.pr
       <div class="toc-tools"><button type="button" class="tt bkonly" id="ocAll" title="Collapse all chapters">Collapse</button><button type="button" class="tt bkonly" id="oeAll" title="Expand all chapters">Expand</button><button type="button" class="fsb" id="tfsDn" aria-label="Decrease outline font size">A−</button><button type="button" class="fsb" id="tfsUp" aria-label="Increase outline font size" style="font-size:16px">A+</button></div>
       <h2 id="tocTitle"></h2>
       <div class="mut" id="tocMeta"></div>
-      <button type="button" class="btn ghost" id="testBtn2" style="margin-top:10px;height:38px;font-size:13.5px">Test Antigravity Connection</button>
+      <button type="button" class="btn ghost" id="testBtn2" style="margin-top:10px;height:38px;font-size:13.5px">Test AI Connection</button>
       <div class="toc-ped lonly">
         <button type="button" class="btn ghost" id="rosBtn" title="Course Rosetta Stone & Locked Conventions">🗿 Rosetta Stone</button>
         <button type="button" class="btn ghost" id="fbBtn" title="4-Axis Pedagogical Retrospective">🧠 Debrief</button>
@@ -195,7 +195,7 @@ startup:{typeset:false,ready(){MathJax.startup.defaultReady();MathJax.startup.pr
       </div>
       <ol id="parts" class="lonly"></ol>
       <div id="bookToc"></div>
-      <div class="ver">v44 · Antigravity Studio</div>
+      <div class="ver">v44 · Lecture Pad</div>
     </div>
   </aside>
   <div id="homebg" aria-hidden="true"></div>
@@ -313,7 +313,7 @@ startup:{typeset:false,ready(){MathJax.startup.defaultReady();MathJax.startup.pr
       <div class="home-grid">
         <div class="cover">
           <h2 class="ch" id="formHeading">Compose New Lecture</h2>
-          <p class="warn" id="noAI" hidden>No AI provider configured yet. Click <button type="button" class="pbtn" id="openCfgFromWarn" style="margin:0 4px">⚙️ Settings</button> to add a Gemini API key, OpenAI/Ollama endpoint, or Antigravity CLI (<code>agy</code>).</p>
+          <p class="warn" id="noAI" hidden>AI setup needed. Open <button type="button" class="pbtn" id="openCfgFromWarn" style="margin:0 4px">⚙️ Settings</button> to connect an existing account, API key or local server.</p>
           <div class="f" id="startForm">
             <label><span>Topic (can be left blank when attaching source files)</span><input type="text" id="topic" maxlength="300" placeholder="e.g., Spectral Theorem & Functional Calculus, or Attention Mechanisms from First Principles"></label>
             <label><span>Prior Background Override (optional — your profile below is loaded automatically)</span><textarea id="bg" maxlength="1500" placeholder="Optional lecture-specific note, e.g.: Assume undergrad linear algebra & analysis; emphasize geometric intuition and concrete examples"></textarea></label>
@@ -361,7 +361,7 @@ startup:{typeset:false,ready(){MathJax.startup.defaultReady();MathJax.startup.pr
               <button type="button" class="btn pri go" id="goBtn" style="flex:1;min-width:160px">Start Lecture</button>
               <button type="button" class="btn go" id="blankLecBtn" title="Open an empty interactive lecture right now — ask questions in Side Chat and generate slides on the spot" style="height:44px;padding:0 14px;font:700 13.5px var(--mono);border-color:var(--gold);color:var(--gold)">📝 Blank Lecture</button>
             </div>
-            <button type="button" class="btn ghost" id="testBtn" style="justify-self:start">Test Antigravity Connection</button>
+            <button type="button" class="btn ghost" id="testBtn" style="justify-self:start">Test AI Connection</button>
           </div>
         </div>
 
@@ -406,7 +406,7 @@ startup:{typeset:false,ready(){MathJax.startup.defaultReady();MathJax.startup.pr
           </div>
         </section>
       </div>
-      <div class="ver">v44 · Antigravity Studio</div>
+      <div class="ver">v44 · Lecture Pad</div>
     </div>
     <div id="doc"></div>
   </main>
@@ -586,14 +586,19 @@ startup:{typeset:false,ready(){MathJax.startup.defaultReady();MathJax.startup.pr
     <div class="mdl-b" style="gap:14px;overflow-y:auto;max-height:76vh">
       <div id="cfgStatusBanner" style="padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--well);font-size:13px">Loading configuration…</div>
       <div class="f" style="gap:12px">
-        <label><span>AI Provider</span>
-          <select id="cfgProvider">
-            <option value="auto">Auto-detect (agy CLI → Gemini API → OpenAI/Compatible)</option>
-            <option value="gemini">Google Gemini API (API Key)</option>
-            <option value="openai">OpenAI / Compatible API (OpenAI, OpenRouter, Ollama, LM Studio)</option>
-            <option value="agy">Antigravity CLI (agy)</option>
-          </select>
-        </label>
+        <fieldset class="agents">
+          <legend>Use an existing account</legend>
+          <div id="agentGrid"></div>
+          <div class="agent-info">
+            <div><strong id="agentTitle"></strong><div id="agentHelp"></div><a id="agentDocs" target="_blank" rel="noopener noreferrer" hidden>Setup instructions ↗</a></div>
+            <button class="btn" id="agentCheck" type="button">Check account</button>
+          </div>
+          <div id="agentResult" role="status"></div>
+        </fieldset>
+        <details id="apiChoices">
+          <summary>API keys &amp; local servers</summary>
+          <div id="apiGrid"></div>
+        </details>
         <div id="cfgGeminiBox" style="display:grid;gap:8px;padding:10px;border:1px solid var(--line);border-radius:8px">
           <label><span>Google Gemini API Key <small id="cfgGemHint" class="mut"></small></span>
             <input type="password" id="cfgGeminiKey" autocomplete="off" placeholder="AIza… (leave blank to keep existing, or set GEMINI_API_KEY env)">
@@ -619,8 +624,8 @@ startup:{typeset:false,ready(){MathJax.startup.defaultReady();MathJax.startup.pr
           </label>
         </div>
         <div class="row">
-          <label><span>Default Model ID (optional)</span><input type="text" id="cfgDefModel" placeholder="e.g. gemini-2.5-flash or gpt-4o" dir="ltr"></label>
-          <label><span>Custom Models (comma-separated, optional)</span><input type="text" id="cfgCustomModels" placeholder="e.g. llama3.2, qwen2.5:14b" dir="ltr"></label>
+          <label><span>Default model</span><input type="text" list="agentModels" id="cfgDefModel" placeholder="Provider default" dir="ltr"></label>
+          <datalist id="agentModels"></datalist><label><span>Custom model IDs (comma-separated)</span><input type="text" id="cfgCustomModels" placeholder="e.g. llama3.2, qwen2.5:14b" dir="ltr"></label>
         </div>
         <details style="border:1px solid var(--line);border-radius:8px;padding:10px">
           <summary style="cursor:pointer;font-weight:700;font-size:13.5px">📁 Optional Local Folders, Roadmap, Weather &amp; Spotify</summary>
@@ -640,12 +645,12 @@ startup:{typeset:false,ready(){MathJax.startup.defaultReady();MathJax.startup.pr
           </div>
         </details>
       </div>
+    </div>
       <div class="dl-b">
         <span id="cfgSaveMsg" class="mut" style="margin-inline-end:auto;font-size:13px"></span>
         <button type="button" class="btn pri" id="cfgSaveBtn">Save Settings</button>
         <button type="button" class="btn" id="cfgCancelBtn">Close</button>
       </div>
-    </div>
   </div>
 </div>
 

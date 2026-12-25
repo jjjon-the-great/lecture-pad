@@ -1044,3 +1044,39 @@ body.t-hand .ink-acts{display:none!important}
 #opIn{flex:1;min-height:40px;max-height:240px;resize:vertical;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--well);color:var(--ink);font:14px/1.4 Assistant,system-ui,sans-serif}
 #opSend{height:40px;padding:0 14px;border:1px solid var(--accT);border-radius:6px;background:var(--acc);color:#fff;font:700 12px var(--mono);cursor:pointer}
 #opSend:disabled{opacity:.55;cursor:wait}
+
+/* Account picker */
+#cfgDlg .dl-b{padding:12px 20px;border-top:1px solid var(--line);align-items:center}
+#cfgDlg .mdl-b{display:block}
+#cfgStatusBanner{margin-bottom:16px;overflow-wrap:anywhere}
+#cfgDlg .agents{border:0;margin:0;padding:0}
+#cfgDlg legend{padding:0;margin-bottom:9px}
+#agentGrid,#apiGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#apiGrid{margin-top:10px}
+#cfgDlg :is(#agentGrid,#apiGrid) label{
+  display:flex;align-items:center;gap:10px;padding:11px;cursor:pointer;
+  border:1px solid var(--line);border-radius:6px;background:var(--well);font-size:14px
+}
+#cfgDlg :is(#agentGrid,#apiGrid) label:is(:hover,:focus-within){border-color:var(--accT)}
+#cfgDlg :is(#agentGrid,#apiGrid) label:has(:checked){
+  border-color:var(--accT);background:var(--acc2);box-shadow:inset 3px 0 var(--accT)
+}
+#cfgDlg input[type=radio]{accent-color:var(--accT);margin:0;flex:none}
+#cfgDlg label small{display:block;color:var(--mut);font-size:12px}
+#agentGrid em{margin-inline-start:auto;font:11px var(--mono);color:var(--mut);white-space:nowrap}
+#agentGrid em:empty{display:none}
+.agent-info{display:flex;gap:14px;align-items:center;justify-content:space-between;margin-top:14px;font-size:13px}
+#agentHelp{color:var(--mut);margin-top:2px}
+#agentResult{color:var(--accT);font-size:13px}
+#agentResult:not(:empty){margin-top:10px}
+#agentDocs{color:var(--accT)}
+#agentCheck{font-size:13px;height:36px;padding-inline:12px}
+#apiChoices{font-size:13px;border-block:1px solid var(--line);padding-block:10px}
+#apiChoices summary{cursor:pointer;font-weight:600}
+#cfgDlg input[type=password]{font:inherit;width:100%;background:var(--well);color:var(--ink);padding:10px;border:1px solid var(--line);border-radius:4px}
+@media(max-width:640px){
+  #agentGrid,#apiGrid{grid-template-columns:1fr}
+  .agent-info{align-items:start;flex-direction:column;gap:8px}
+  #cfgDlg .dl-b{padding:10px}
+  #cfgSaveMsg:empty{display:none}
+}

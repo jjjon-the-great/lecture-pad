@@ -96,7 +96,7 @@ async function openBook(b,doc){
   BOOK=doc;lec=b;b.n=doc.numPages;b.chat=b.chat||[];b.annotated=b.annotated||[];
   document.body.classList.remove('home');document.body.classList.add('bookmode');$('#home').hidden=true;L=LBL.en;
   stopPrefetch();if(chatOp)chatOp.stop();P.forEach(p=>p.ro&&p.ro.disconnect());docEl.innerHTML='';P=[];resetTree();updUndo();
-  const defBM=LOCAL_AGY?'gemini-4-neon-medium':'claude-sonnet-5-5';
+  const defBM=quickModelId;
   $('#chatModel').value=MODELS.some(m=>m[0]===b.mChat)?b.mChat:defBM;renderChat();
   let ratio=1.414;try{const p1=await doc.getPage(1),v=p1.getViewport({scale:1});ratio=v.height/v.width}catch(e){}
   for(let i=0;i<b.n;i++)makeBookPage(i,ratio);
@@ -268,14 +268,14 @@ $('#tabRoad').onclick=()=>setTab('road');$('#tabLec').onclick=()=>setTab('lec');
 function openUI(){
   closeBook();
   document.body.classList.remove('home');$('#home').hidden=true;L=LBL[lec.lang]||LBL.en;
-  const defM=LOCAL_AGY?'gemini-4-carbon-medium':'claude-sonnet-5-5';
+  const defM=defaultModelId;
   if(!lec.mTeach||!MODELS.some(m=>m[0]===lec.mTeach))lec.mTeach=defM;
   $('#popModel').value=lec.mTeach;$('#tocModel').value=lec.mTeach;$('#tocEff').value=lec.effort||'';$('#tocSetNote').textContent='';
   $('#rosBtn').disabled=!(lec.rosetta||lec.hasRosettaPdf||lec.conventions||lec.runningExample);
   if($('#tocDoneBtn'))$('#tocDoneBtn').textContent=lec.done?'↺ Reopen Lecture (Completed)':'✓ Mark Completed';
   updRevealBtn();renderTocRoadmap();if(typeof renderTocLiterature==='function')renderTocLiterature();
   stopPrefetch();if(chatOp)chatOp.stop();P.forEach(p=>p.ro&&p.ro.disconnect());docEl.innerHTML='';P=[];resetTree();updUndo();
-  const defChat=LOCAL_AGY?'gemini-4-neon-medium':lec.mTeach;
+  const defChat=quickModelId;
   lec.chat=lec.chat||[];$('#chatModel').value=MODELS.some(m=>m[0]===lec.mChat)?lec.mChat:defChat;renderChat();if(typeof abortBeatPrefetch==='function')abortBeatPrefetch();if(typeof refreshBeatIndex==='function')refreshBeatIndex();
   lec.pages.forEach((pg,i)=>makePage(i));$('#aheadChk').checked=lec.ahead!==false;active=Math.max(0,P.length-1);
   renderToc();relayout();viewer.scrollTop=0;
@@ -427,9 +427,9 @@ if($('#tocRenameBtn'))$('#tocRenameBtn').onclick=()=>{if(lec&&!isBook())openRena
 async function startBlankLecture(){
   const lang=document.querySelector('[name=lang]:checked')?.value||'en';
   const usePedMem=!$('#pedMemWrap').hidden&&$('#usePedMem').checked;
-  const mBuild=$('#mBuild').value||'gemini-4-carbon-medium';
-  const mTeach=$('#mTeach').value||'gemini-4-carbon-medium';
-  const mChat=$('#chatModel').value||'gemini-4-neon-medium';
+  const mBuild=$('#mBuild').value||defaultModelId;
+  const mTeach=$('#mTeach').value||defaultModelId;
+  const mChat=$('#chatModel').value||quickModelId;
   const effort=$('#effort').value||'';
   const dt=new Date().toLocaleDateString('en-GB');
   lec={
@@ -484,7 +484,7 @@ function openRenameLectureModal(L){
     if(!slideTitles&&!qs){if(msg)msg.textContent='Ask at least one question first so I know what the lecture is about!';return}
     try{
       const prompt='Generate ONE concise, crisp academic lecture title (4 to 9 words, plain text, no quotes, no LaTeX) summarizing this Q&A lecture:\n\nSLIDES:\n'+(slideTitles||'(none)')+'\n\nQUESTIONS:\n'+(qs||'(none)');
-      const r=await ask(prompt,{...modelOpts($('#chatModel').value||'gemini-4-neon-medium','low'),cache:false});
+      const r=await ask(prompt,{...modelOpts($('#chatModel').value||quickModelId,'low'),cache:false});
       const cand=(r&&r.text||'').split('\n')[0].replace(/^["'`#\s*]+|["'`\s*]+$/g,'').trim();
       if(cand){inp.value=cand;if(msg)msg.textContent='Suggested! Press Save Title or edit it above.'}
       else if(msg)msg.textContent='Could not generate a title — type a custom one above.';
@@ -554,7 +554,7 @@ const HELP=[
   ['#sendBtn','Submit page: "Reply & Advance" or "Unpack on Side-Board"',['Ctrl+Enter']],
   ['#pdfBtn','Export lecture with your ink to PDF',[]],
   ['#homeBtn','Return to Home, Roadmap & Library',[]],
-  ['#testBtn2','Test Antigravity connection',[]],
+  ['#testBtn2','Test AI connection',[]],
   ['#helpBtn','Show this help dialog',['?']]]]];
 function renderHelp(){
   const ic=sel=>{if(!sel)return'<span class="ic"></span>';const el=document.querySelector(sel);if(!el)return'<span class="ic"></span>';
@@ -877,7 +877,7 @@ $('#fbSave').onclick=async()=>{
       'Output 3–6 crisp Markdown bullet points grouped under **Hits to Repeat**, **Vetoes / Avoid**, and **Explanation & Pacing Rules**.';
     let distilled='';
     if(sample){
-      const r=await ask(prompt,{...modelOpts(lec.mBuild||'gemini-4-carbon-medium','medium'),cache:false});
+      const r=await ask(prompt,{...modelOpts(lec.mBuild||defaultModelId,'medium'),cache:false});
       distilled=(r&&r.text||'').trim();
     }
     if(!distilled){

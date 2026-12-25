@@ -156,7 +156,7 @@ function buildContinuationPrompt(mode,desc,wire,note,boxes){
 }
 
 function askAuthor(mode,desc,wire,note,boxes,opts){
-  const canResume=!!(LOCAL_AGY&&lec&&lec.authorConvId&&mode!=='first'&&mode!=='reply');
+  const canResume=!!(activeProvider==='agy'&&lec&&lec.authorConvId&&mode!=='first'&&mode!=='reply');
   const baseOpts=Object.assign({},opts,{keepConv:!!LOCAL_AGY});
   if(canResume){
     const rOpts=Object.assign({},baseOpts,{resumeId:lec.authorConvId});
@@ -194,7 +194,7 @@ function warmUp(){
 }
 
 async function send(mode){
-  if(busy)return;await sampleP;if(!sample){status('Antigravity connection is unavailable.',false);return}
+  if(busy)return;await sampleP;if(!sample){status('AI connection is unavailable.',false);return}
   if(!caps.probed){$('#pop').hidden=true;await ensureProbe()}
   $('#pop').hidden=true;
   const cur=lec.pages.length-1,note=mode==='first'?'':$('#note').value.trim();
@@ -316,7 +316,7 @@ async function startLecture(ev){
       '\nReply with ONLY valid raw JSON matching this exact structure:\n'+
       '{"title":"lecture title","topic":"concise topic","estimatedMinutes":'+minutes+',"pacingRationale":"1 sentence justifying the runtime","conventions":"locked notation & sign/order conventions","runningExample":"1–2 sentences describing the main concrete running example","narrativeArc":"3–5 sentences stating the single connected storyline from Part I to the climax",'+(rs.length||docs.length?'"notes":"thorough source synthesis",':'')+'"rosetta":{"columns":["Concept","World 1","World 2","Running Example","Diagram / Lift"],"rows":[["Core Object","...","...","...","..."]]},"parts":[{"group":"Part I: Foundations","code":"1.1","title":"1.1 — Motivation, Naive Failure & Example Zoo","summary":"specific definitions, examples, and boundary checks covered in this subsection"}]}';
 
-    // When running on local Antigravity server, dispatch as a semi-persistent background job on the side!
+    // Local servers persist generation jobs across page reloads.
     if(LOCAL_AGY){
       const versionGroup=rawVerGroup||roadmapNodeId||('vg_'+uid());
       const siblings=(LIB||[]).filter(x=>(x.versionGroup||x.roadmapNodeId||x.studioSlug||x.id)===versionGroup);
@@ -475,7 +475,7 @@ function setChatBusy(b){$('#cqBtn').textContent=b?'Stop':'Send';$('#cqBtn').clas
 async function chatSend(q,opts={}){
   q=(q||'').trim();if(!q&&chatSel)q='Explain the region I selected step by step.';if(!q||!lec||chatOp)return;
   if(typeof abortBeatPrefetch==='function')abortBeatPrefetch();
-  await sampleP;if(!sample){status('Antigravity connection is unavailable.',false);return}
+  await sampleP;if(!sample){status('AI connection is unavailable.',false);return}
   if(!caps.probed)await ensureProbe();
   const sel=chatSel,L0=lec,pi=sel?sel.i:visiblePage(),page=isBook()?{md:'',part:0}:lec.pages[pi];if(!page)return;
   lec.chat=lec.chat||[];
@@ -545,7 +545,7 @@ async function chatSend(q,opts={}){
   const ctx=(isBook()?'[The student is reading page '+(pi+1)+' of '+lec.n+'. Text extracted from this page (layout, figures and some math may be lost):\n---\n'+(clip(btx,7000)||'(no extractable text on this page; rely on the image if one is attached)')+'\n---'+(btn?'\nStart of the next page:\n'+btn:'')+(bookPlanEx?'\nRelevant sections from this course\'s SESSION_START.md / lecture_plan.md:\n'+bookPlanEx:''):'[The student is looking at page '+(pi+1)+' (part '+(page.part||1)+'). Its text:\n---\n'+page.md+'\n---')+(page.fb?'\nYour reply printed at its top: '+clip(page.fb,1200):'')+(tb?'\nText boxes they typed on it:\n'+tb:'')+(cachedCtx?'\nCached slide beats for context (already prepared for this slide):\n'+cachedCtx:'')+(sel&&imgLim?'\nThe student SELECTED a region of this page (from about '+sel.a+'% to '+sel.b+'% down the page) and the question is about that region. The first attached image shows exactly the selected region.':'')+(attach&&imgLim?'\nAn image of the whole page as they see it, with their handwriting, is attached'+(sel?' as the second image':'')+'.':'')+(()=>{const ex=refExcerpt(q+' '+(page.md.match(/^#{1,3}\s+(.+)$/m)||[])[1],3000);return ex?'\nMatching excerpts from the documents the student attached:\n'+ex:''})()+']\n\n';
   const chatMod=$('#chatModel').value;
   const convKey=L0.id+':'+curPersona+':'+chatMod;
-  const prevConvId=LOCAL_AGY?(CHAT_CONV_IDS.get(convKey)||''):'';
+  const prevConvId=activeProvider==='agy'?(CHAT_CONV_IDS.get(convKey)||''):'';
   const turns=prevConvId
     ?[{role:'user',content:ctx+q}]
     :[{role:'user',content:chatRules()},...hist.map(m=>({role:m.role,content:m.content})),{role:'user',content:ctx+q}];
@@ -822,7 +822,7 @@ fillModels($('#chatModel'),LOCAL_AGY?'gemini-4-neon-medium':'claude-sonnet-5-5')
 window.addEventListener('error',e=>{if(/ResizeObserver loop/i.test(String(e.message||'')))return;status('Page error: '+clip(e.message||'',160)+(e.lineno?' ['+(String(e.filename||'').split('/').pop().slice(0,30)||'page')+':'+e.lineno+':'+e.colno+']':''),false)});
 window.addEventListener('unhandledrejection',e=>{const r=e.reason;if(r&&r.code==='cancelled')return;status('Page error: '+clip(r&&(r.message||r.code)||String(r),160)+(r&&r.stack?' ['+clip(String(r.stack).split('\n').slice(1,2).join('').trim(),90)+']':''),false)});
 async function testConn(){
-  status('Testing Antigravity connection…',true);
+  status('Testing AI connection…',true);
   await sampleP;
   if(!sample){
     try{
@@ -835,9 +835,9 @@ async function testConn(){
     const t0=Date.now();
     try{
       const h=await fetch('/api/health',{cache:'no-store'}).then(r=>r.json());
-      const p=await probeOne({model:'gemini-4-neon-low',effort:'low'},60000);
-      if(!p.ok){status('Local server reachable, but agy call failed: '+errMsg(p.e),false);return}
-      status('Local Antigravity OK ('+((Date.now()-t0)/1000).toFixed(1)+'s) · '+MODELS.length+' models · Vision & Ink: Ready · Pedagogical Memory: '+(h.hasPedagogicalMemory?'Connected':'Off')+'.',false);
+      const p=await probeOne({model:h.defaultModel||defaultModelId},60000);
+      if(!p.ok){status('Local server reachable, but '+h.provider+' failed: '+errMsg(p.e),false);return}
+      status(h.provider+' OK ('+((Date.now()-t0)/1000).toFixed(1)+'s) · '+MODELS.length+' models · Pedagogical Memory: '+(h.hasPedagogicalMemory?'Connected':'Off')+'.',false);
     }catch(e){status('Local server diagnostic error: '+errMsg(e),false)}
     return;
   }

@@ -46,6 +46,7 @@ const LBL={he:{check:'בדיקת הבנה',hint:'רמז',def:'הגדרה',ex:'ד
  ru:{check:'Проверка понимания',hint:'Подсказка',def:'Определение',ex:'Пример',thm:'Теорема',proof:'Доказательство',cast:'Действующие лица и сигнатуры типов',zoo:'Зоопарк примеров',boundary:'Проверка границ · Нарушение гипотезы',preview:'Взгляд на следующий уровень',note:'Замечание',fb:'Ответ на ваши заметки',tr:'Что я прочитал в вашем почерке: ',notes:'Место для вопросов и заметок',clar:'Страница пояснения',part:'Часть'}};
 let prevTool='hand',chatSel=null;const SELIMG=new WeakMap();
 let L=LBL.en,sample=null,imgLim=null,dl=null,lec=null,P=[],tool='hand',color='#60a5fa',finger=false,zoom='fit',scale=1,busy=null,active=0;
+let activeProvider="", defaultModelId="", quickModelId="";
 let LOCAL_AGY=false,PED_PROFILE='',PED_PROFILE_NAME='profile.example.md',PED_IS_CUSTOM=false,PED_MEM='',PED_NOTES='',PED_SPINE='',ROADMAP=null;
 let MODELS=[
   ['gemini-4-carbon-high','Gemini 4 Carbon · High (Deep Reasoning)','complex'],
@@ -62,11 +63,11 @@ let MODELS=[
   ['gemini-4-hydrogen-high','Gemini 4 Hydrogen · High','default']
 ];
 const mName=id=>{const f=MODELS.find(m=>m[0]===id);return f?f[1].split(' (')[0].split(' · ')[0]:(id||'Antigravity')};
-function fillModels(sel,val){if(!sel)return;sel.innerHTML=MODELS.map(m=>'<option value="'+m[0]+'">'+esc(m[1])+'</option>').join('');sel.value=MODELS.some(m=>m[0]===val)?val:MODELS[0][0]}
-function fillAllModels(defBuild,defTeach,defChat){fillModels($('#mBuild'),defBuild);fillModels($('#mTeach'),defTeach);fillModels($('#popModel'),defTeach);fillModels($('#tocModel'),defTeach);fillModels($('#chatModel'),defChat||defTeach);if($('#opModel'))fillModels($('#opModel'),defChat||defTeach)}
+function fillModels(sel,val){if(!sel)return;sel.innerHTML=MODELS.map(m=>'<option value="'+esc(m[0])+'">'+esc(m[1])+'</option>').join('');sel.value=MODELS.some(m=>m[0]===val)?val:MODELS[0][0]}
+function fillAllModels(defBuild,defTeach,defChat){defaultModelId=defTeach;quickModelId=defChat||defTeach;fillModels($('#mBuild'),defBuild);fillModels($('#mTeach'),defTeach);fillModels($('#popModel'),defTeach);fillModels($('#tocModel'),defTeach);fillModels($('#chatModel'),defChat||defTeach)}
 fillAllModels('gemini-4-carbon-medium','gemini-4-carbon-medium','gemini-4-neon-medium');
 let caps={v:2,probed:true,model:true,effort:true};
-function modelOpts(id,effort){const m=MODELS.find(x=>x[0]===id)||MODELS[1]||MODELS[0];const o={modelTier:m[2]};if(caps.model&&m[0]!=='auto')o.model=m[0];if(caps.effort&&effort)o.effort=effort;return o}
+function modelOpts(id,effort){const m=MODELS.find(x=>x[0]===id)||MODELS.find(x=>x[0]===defaultModelId)||MODELS[0];const o={modelTier:m[2]};if(caps.model&&m[0]!=='auto')o.model=m[0];if(caps.effort&&effort)o.effort=effort;return o}
 /* every call goes through ask(): a watchdog ends a call that hears nothing for 3 minutes, even if the app never answers */
 const WD=180000;
 function ask(input,opts,json){
@@ -206,10 +207,10 @@ const sampleP=(async()=>{
       if(r.ok){
         const h=await r.json();
         if(h&&typeof h==='object'){
-          LOCAL_AGY=true;
+          LOCAL_AGY=true;activeProvider=h.provider;
           if(Array.isArray(h.models)&&h.models.length){
             MODELS=h.models;
-            const defId=(h.models.find(m=>m[2]==='default')||h.models[0])[0];
+            const defId=h.defaultModel||(h.models.find(m=>m[2]==='default')||h.models[0])[0];
             const quickId=(h.models.find(m=>m[2]==='quick')||h.models[0])[0];
             fillAllModels(defId,defId,quickId);
           }
