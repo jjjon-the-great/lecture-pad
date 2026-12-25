@@ -3,8 +3,7 @@
 server.py — Local backend for Lecture Pad.
 
 Provides:
-  - Pluggable streaming LLM + multimodal vision backend (`agy` CLI, Google Gemini API,
-    or any OpenAI-compatible API such as OpenAI, OpenRouter, Ollama, LM Studio)
+  - Local agent CLIs for lecture generation, chat and image analysis
   - Persistent disk storage (`data/`) for lectures, ink strokes, uploaded PDFs, and config
   - Optional local PDF library, study roadmap, LaTeX studio bridge, and Spotify Connect
   - Zero required external Python dependencies (pure Python 3 stdlib; optional `pypdf` for PDF slicing)

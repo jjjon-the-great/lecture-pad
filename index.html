@@ -141,7 +141,7 @@ startup:{typeset:false,ready(){MathJax.startup.defaultReady();MathJax.startup.pr
   <button class="btn ghost lec chatb" id="chatBtn" aria-label="Side Chat" title="Side Chat (i or /) · Escape returns to page, second Escape closes"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg><span>Chat</span></button>
   <span class="homesp"></span>
   <button id="opBtn" type="button" hidden title="Studio Operator · Persistent Workspace & Dev Agent (Ctrl+Shift+M)">⚡ Operator</button>
-  <button id="cfgBtn" type="button" class="tb" title="AI Backend, API Keys & Local Paths Settings" aria-label="Settings" style="font-size:15px">⚙️</button>
+  <button id="cfgBtn" type="button" class="tb" title="AI agents and local paths" aria-label="Settings" style="font-size:15px">⚙️</button>
   <select id="themeSel" aria-label="Color theme" title="Select Dark Color Scheme" style="height:34px;padding:0 8px;border:1px solid var(--line);border-radius:4px;background:var(--well);color:var(--ink);font:600 12px var(--mono);cursor:pointer">
     <option value="__random__">🎲 Pick Random</option>
     <option value="evergreen">🌲 Green</option>
@@ -313,7 +313,7 @@ startup:{typeset:false,ready(){MathJax.startup.defaultReady();MathJax.startup.pr
       <div class="home-grid">
         <div class="cover">
           <h2 class="ch" id="formHeading">Compose New Lecture</h2>
-          <p class="warn" id="noAI" hidden>AI setup needed. Open <button type="button" class="pbtn" id="openCfgFromWarn" style="margin:0 4px">⚙️ Settings</button> to connect an existing account, API key or local server.</p>
+          <p class="warn" id="noAI" hidden>AI setup needed. Open <button type="button" class="pbtn" id="openCfgFromWarn" style="margin:0 4px">⚙️ Settings</button> to connect an existing agent account.</p>
           <div class="f" id="startForm">
             <label><span>Topic (can be left blank when attaching source files)</span><input type="text" id="topic" maxlength="300" placeholder="e.g., Spectral Theorem & Functional Calculus, or Attention Mechanisms from First Principles"></label>
             <label><span>Prior Background Override (optional — your profile below is loaded automatically)</span><textarea id="bg" maxlength="1500" placeholder="Optional lecture-specific note, e.g.: Assume undergrad linear algebra & analysis; emphasize geometric intuition and concrete examples"></textarea></label>
@@ -595,29 +595,6 @@ startup:{typeset:false,ready(){MathJax.startup.defaultReady();MathJax.startup.pr
           </div>
           <div id="agentResult" role="status"></div>
         </fieldset>
-        <details id="apiChoices">
-          <summary>API keys &amp; local servers</summary>
-          <div id="apiGrid"></div>
-        </details>
-        <div id="cfgGeminiBox" style="display:grid;gap:8px;padding:10px;border:1px solid var(--line);border-radius:8px">
-          <label><span>Google Gemini API Key <small id="cfgGemHint" class="mut"></small></span>
-            <input type="password" id="cfgGeminiKey" autocomplete="off" placeholder="AIza… (leave blank to keep existing, or set GEMINI_API_KEY env)">
-          </label>
-        </div>
-        <div id="cfgOpenaiBox" style="display:grid;gap:8px;padding:10px;border:1px solid var(--line);border-radius:8px">
-          <label><span>OpenAI-Compatible Base URL</span>
-            <input type="text" id="cfgOpenaiBase" placeholder="https://api.openai.com/v1" dir="ltr">
-          </label>
-          <div style="display:flex;gap:6px;flex-wrap:wrap">
-            <button type="button" class="pbtn" data-oai-preset="https://api.openai.com/v1">OpenAI</button>
-            <button type="button" class="pbtn" data-oai-preset="https://openrouter.ai/api/v1">OpenRouter</button>
-            <button type="button" class="pbtn" data-oai-preset="http://localhost:11434/v1">Ollama (Local)</button>
-            <button type="button" class="pbtn" data-oai-preset="http://localhost:1234/v1">LM Studio (Local)</button>
-          </div>
-          <label><span>API Key <small id="cfgOaiHint" class="mut"></small></span>
-            <input type="password" id="cfgOpenaiKey" autocomplete="off" placeholder="sk-… (optional for local Ollama/LM Studio)">
-          </label>
-        </div>
         <div id="cfgAgyBox" style="display:grid;gap:8px;padding:10px;border:1px solid var(--line);border-radius:8px">
           <label><span>Antigravity CLI Path (optional — auto-detected on PATH)</span>
             <input type="text" id="cfgAgyBin" placeholder="/home/user/.local/bin/agy" dir="ltr">
@@ -625,7 +602,7 @@ startup:{typeset:false,ready(){MathJax.startup.defaultReady();MathJax.startup.pr
         </div>
         <div class="row">
           <label><span>Default model</span><input type="text" list="agentModels" id="cfgDefModel" placeholder="Provider default" dir="ltr"></label>
-          <datalist id="agentModels"></datalist><label><span>Custom model IDs (comma-separated)</span><input type="text" id="cfgCustomModels" placeholder="e.g. llama3.2, qwen2.5:14b" dir="ltr"></label>
+          <datalist id="agentModels"></datalist><label><span>Custom model IDs (comma-separated)</span><input type="text" id="cfgCustomModels" placeholder="Enter model IDs supported by your agent" dir="ltr"></label>
         </div>
         <details style="border:1px solid var(--line);border-radius:8px;padding:10px">
           <summary style="cursor:pointer;font-weight:700;font-size:13.5px">📁 Optional Local Folders, Roadmap, Weather &amp; Spotify</summary>

@@ -43,11 +43,9 @@
 ---
 
 ## 5. Pluggable AI Backend Layer
-* **Status:** Core pluggable backend (`agy` CLI + Gemini API + OpenAI-compatible/Ollama) is implemented in `llm_backend.py` & `config.py`. Future: direct Anthropic Messages API & per-persona custom prompts.
-* **Providers:**
-  * `agy` (default local Antigravity CLI)
-  * Direct HTTP providers (pure stdlib `urllib.request`, zero pip dependencies): `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `OPENAI_API_KEY`, and local `OLLAMA_HOST`.
-  * Configurable via environment variables or a clean Settings modal.
+* **Status:** Lecture Pad supports Antigravity, Codex, Grok Build, Claude Code and Hermes Agent through their CLIs.
+* Select an agent in Settings or with `LECTURE_PROVIDER`.
+* Future work includes per-persona custom prompts.
 
 ---
 
@@ -71,5 +69,3 @@
 * **Approach:**
   * Replace the generic `filter: invert(.90) hue-rotate(180deg)` with a dynamic inline SVG `<feColorMatrix>` filter (or `invert(1)` + `mix-blend-mode` composited over `var(--bar)`) that maps white PDF paper → `var(--bar)` and black PDF text → `var(--ink)`.
   * Swap `.sheet.web-gen`'s hardcoded `#131812` surface to `var(--bar)` so web monograph pages shift seamlessly across Green, Kanagawa, Rosé Pine, Tokyo Night, Phosphor CRT, etc.
-
-

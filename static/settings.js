@@ -7,14 +7,12 @@
   let curCfg = null;
 
   const choices = {
-    auto: ['Automatic', 'Detect on startup', 'Checks Antigravity, Gemini API, then OpenAI-compatible servers. Other agents are opt-in.'],
+    auto: ['Automatic', 'Detect on startup', 'Uses Antigravity when available. Select another agent below to use its account.'],
     codex: ['Codex', 'ChatGPT plan', 'Run codex login and choose ChatGPT. Supports image attachments.'],
     grok: ['Grok Build', 'Cursor / Grok account', 'Run grok login. Uses your Grok Build account for text requests.'],
     agy: ['Antigravity', 'Google account', 'Run agy login. Supports images and continuing conversations.'],
     claude: ['Claude Code', 'Claude plan', 'Run claude auth login and choose your Claude account. Text requests only.'],
     hermes: ['Hermes Agent', 'Hermes profile', 'Run hermes model to choose a provider. Its billing applies, including API fees if configured. One image per request.'],
-    gemini: ['Gemini', 'Google API key', 'Uses your Google Gemini API key.'],
-    openai: ['OpenAI compatible', 'API or local server', 'Choose an endpoint below.']
   };
   const setupLinks = {
     codex:'https://developers.openai.com/codex/cli/',
@@ -27,14 +25,14 @@
 
   function renderChoices(c){
     const installed = {...c.installed, agy:c.hasAgy};
-    for(const grid of [$('#agentGrid'), $('#apiGrid')]) grid.replaceChildren();
+    $('#agentGrid').replaceChildren();
     for(const [id,[name,account]] of Object.entries(choices)){
       const label = document.createElement('label');
       const state = installed[id] === undefined ? '' : installed[id] ? 'Installed' : 'Not found';
       label.innerHTML = '<input type="radio" name="provider" value="'+id+'"><div><b>'+name+'</b><small>'+account+'</small></div><em>'+state+'</em>';
       label.firstChild.checked = id === selected;
       label.firstChild.onchange = ()=>selectProvider(id);
-      $(['gemini','openai'].includes(id)?'#apiGrid':'#agentGrid').append(label);
+      $('#agentGrid').append(label);
     }
   }
 
@@ -58,17 +56,13 @@
     $('#cfgDefModel').value = draft.defaultModel || '';
     $('#cfgCustomModels').value = (draft.customModels||[]).map(x=>Array.isArray(x)?x[0]:x).join(', ');
     showModels();
-    const api = ['openai','gemini'].includes(p);
-    $('#apiChoices').open = api;
-    $('#cfgGeminiBox').hidden = p !== 'gemini';
-    $('#cfgOpenaiBox').hidden = p !== 'openai';
     $('#cfgAgyBox').hidden = p !== 'agy';
-    $('#agentTitle').textContent = choices[p][0];
-    $('#agentHelp').textContent = choices[p][2];
+    $('#agentTitle').textContent = choices[p]?.[0] || 'Choose an agent';
+    $('#agentHelp').textContent = choices[p]?.[2] || 'Your previous provider is no longer supported.';
     $('#agentDocs').hidden = !setupLinks[p];
     $('#agentDocs').href = setupLinks[p] || '';
     $('#agentResult').textContent = '';
-    $('#agentCheck').hidden = api || p === 'auto';
+    $('#agentCheck').hidden = !p || p === 'auto';
     $('#agentCheck').disabled = false;
     $('#agentCheck').textContent = p==='hermes'?'Check CLI':'Check account';
     $('#cfgSaveMsg').textContent = '';
@@ -132,7 +126,10 @@
       ? ('Configured for <b>' + esc(c.statusDetail) + '</b> · Data persisted in <code>data/</code>.')
       : ('⚠️ ' + esc(c.statusDetail));
 
-    if(Array.isArray(c.models) && c.models.length){
+    if(c.activeProvider==='none'){
+      MODELS=[['auto','Choose an agent in Settings','default']];
+      fillAllModels('auto','auto','auto');
+    }else if(Array.isArray(c.models) && c.models.length){
       MODELS = c.models;
       const defId = c.defaultModel || (c.models.find(m=>m[2]==='default') || c.models[0])[0];
       const quickId = (c.models.find(m=>m[2]==='quick') || c.models[0])[0];
@@ -153,14 +150,9 @@
   function populateForm(c){
     if(!c) return;
     $('#cfgStatusBanner').innerHTML = (c.ready ? '<b>Current provider</b> · ' : '<b>Setup needed</b> · ') + esc(c.statusDetail || '');
-    selected = Object.hasOwn(choices,c.provider) ? c.provider : 'auto';
+    selected = Object.hasOwn(choices,c.provider) ? c.provider : null;
     drafts = {...c.modelProfiles, [selected]:c};
     renderChoices(c);
-    $('#cfgGeminiKey').value = '';
-    $('#cfgGemHint').textContent = c.hasGeminiKey ? ('(saved: ' + c.geminiKeyMasked + ')') : '(not set)';
-    $('#cfgOpenaiBase').value = c.openaiBaseUrl || 'https://api.openai.com/v1';
-    $('#cfgOpenaiKey').value = '';
-    $('#cfgOaiHint').textContent = c.hasOpenaiKey ? ('(saved: ' + c.openaiKeyMasked + ')') : '(not set)';
     $('#cfgAgyBin').value = c.agyBin || '';
     $('#cfgDefModel').value = c.defaultModel || '';
     $('#cfgCustomModels').value = (c.customModels || []).map(x => Array.isArray(x) ? x[0] : x).join(', ');
@@ -197,24 +189,14 @@
   dlg.addEventListener('click', e => { if(e.target === dlg) closeSettings(); });
 
 
-  dlg.querySelectorAll('[data-oai-preset]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      $('#cfgOpenaiBase').value = btn.dataset.oaiPreset;
-    });
-  });
-
   $('#cfgSaveBtn').addEventListener('click', async () => {
     const msg = $('#cfgSaveMsg');
+    if(!selected){msg.textContent='Choose an agent first.';return}
     if($('#agentCheck').disabled){msg.textContent='Wait for the account check to finish.';return}
     msg.textContent = 'Saving…';
-    const gemRaw = $('#cfgGeminiKey').value.trim();
-    const oaiRaw = $('#cfgOpenaiKey').value.trim();
     const patch = {
       provider: selected,
       discoveredModels: drafts[selected]?.discoveredModels || [],
-      geminiApiKey: gemRaw ? gemRaw : '__KEEP__',
-      openaiApiKey: oaiRaw ? oaiRaw : '__KEEP__',
-      openaiBaseUrl: $('#cfgOpenaiBase').value.trim() || 'https://api.openai.com/v1',
       agyBin: $('#cfgAgyBin').value.trim(),
       defaultModel: $('#cfgDefModel').value.trim(),
       customModels: $('#cfgCustomModels').value.trim(),

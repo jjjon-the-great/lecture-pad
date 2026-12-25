@@ -3,7 +3,7 @@
 config.py — Unified local configuration manager for Lecture Pad.
 
 Reads defaults, optional `data/config.json` (gitignored, 0600 permissions),
-and environment variable overrides. Never exposes raw API keys in public views.
+and environment variable overrides.
 """
 
 from __future__ import annotations
@@ -16,7 +16,7 @@ import threading
 from pathlib import Path
 from typing import Any
 
-_LOCK = threading.Lock()
+_LOCK = threading.RLock()
 
 AGY_MODELS: list[list[str]] = [
     ["gemini-4-carbon-high", "Gemini 4 Carbon · High (Deep Reasoning)", "complex"],
@@ -32,20 +32,7 @@ AGY_MODELS: list[list[str]] = [
     ["claude-sonnet-5-5-low", "Claude Sonnet 5.5 · Low (Fast)", "quick"],
 ]
 
-GEMINI_MODELS: list[list[str]] = [
-    ["gemini-2.5-pro", "Gemini 2.5 Pro (Deep Reasoning)", "complex"],
-    ["gemini-2.5-flash", "Gemini 2.5 Flash (Balanced & Fast)", "default"],
-    ["gemini-2.5-flash-lite", "Gemini 2.5 Flash-Lite (Instant)", "quick"],
-    ["gemini-2.0-flash", "Gemini 2.0 Flash", "quick"],
-]
-
-OPENAI_MODELS: list[list[str]] = [
-    ["gpt-4o", "GPT-4o (Balanced Vision)", "default"],
-    ["gpt-4o-mini", "GPT-4o Mini (Fast)", "quick"],
-    ["o3-mini", "o3-mini (Reasoning)", "complex"],
-    ["gpt-4.1", "GPT-4.1 (Strong)", "complex"],
-    ["gpt-4.1-mini", "GPT-4.1 Mini (Snappy)", "default"],
-]
+PROVIDERS = ("auto", "agy", *agent_cli.NAMES)
 
 
 def default_config() -> dict[str, Any]:
@@ -54,9 +41,6 @@ def default_config() -> dict[str, Any]:
         "provider": "auto",
         "modelProfiles": {},
         "agyBin": "",
-        "geminiApiKey": "",
-        "openaiApiKey": "",
-        "openaiBaseUrl": "https://api.openai.com/v1",
         "defaultModel": "",
         "customModels": [],
         "discoveredModels": [],
@@ -74,15 +58,6 @@ def default_config() -> dict[str, Any]:
         },
         "operatorEnabled": True,
     }
-
-
-def _mask_secret(val: str) -> str:
-    s = (val or "").strip()
-    if not s:
-        return ""
-    if len(s) <= 8:
-        return "•" * len(s)
-    return f"{s[:4]}…{s[-4:]}"
 
 
 def resolve_agy_bin(configured: str = "") -> str:
@@ -119,6 +94,9 @@ class ConfigStore:
                                 cfg[k] = v
                 except Exception:
                     pass
+            cfg["modelProfiles"] = {k: v for k, v in cfg["modelProfiles"].items() if k in PROVIDERS}
+            if cfg["provider"] not in PROVIDERS:
+                cfg.update(provider="none", defaultModel="", customModels=[], discoveredModels=[])
             return cfg
 
     def load_effective(self) -> dict[str, Any]:
@@ -129,12 +107,6 @@ class ConfigStore:
             cfg["appName"] = os.environ["LECTURE_APP_NAME"].strip()
         if os.environ.get("LECTURE_PROVIDER") and cfg["provider"] == "auto":
             cfg["provider"] = os.environ["LECTURE_PROVIDER"].strip().lower()
-        if os.environ.get("GEMINI_API_KEY") and not cfg["geminiApiKey"]:
-            cfg["geminiApiKey"] = os.environ["GEMINI_API_KEY"].strip()
-        if os.environ.get("OPENAI_API_KEY") and not cfg["openaiApiKey"]:
-            cfg["openaiApiKey"] = os.environ["OPENAI_API_KEY"].strip()
-        if os.environ.get("OPENAI_BASE_URL"):
-            cfg["openaiBaseUrl"] = os.environ["OPENAI_BASE_URL"].strip()
         if os.environ.get("LECTURE_DOCUMENTS_DIR") and not cfg["documentsDir"]:
             cfg["documentsDir"] = os.environ["LECTURE_DOCUMENTS_DIR"].strip()
         if os.environ.get("LECTURE_ROADMAP_MD") and not cfg["roadmapPath"]:
@@ -156,19 +128,10 @@ class ConfigStore:
 
     def _detect_provider(self, cfg: dict[str, Any]) -> str:
         prov = (cfg.get("provider") or "auto").strip().lower()
-        if prov in ("agy", "gemini", "openai", *agent_cli.NAMES):
-            return prov
-        # Auto-detection priority: agy CLI -> Gemini API key -> OpenAI API key / local base URL
-        if cfg.get("resolvedAgyBin"):
-            return "agy"
-        if cfg.get("geminiApiKey"):
-            return "gemini"
-        if cfg.get("openaiApiKey") or (
-            cfg.get("openaiBaseUrl")
-            and not cfg["openaiBaseUrl"].rstrip("/").startswith("https://api.openai.com")
-        ):
-            return "openai"
-        return "none"
+        if prov == "auto":
+            return "agy" if cfg.get("resolvedAgyBin") else "none"
+        # Never redirect a retired backend's requests to another account.
+        return prov if prov in PROVIDERS else "none"
 
     def is_ready(self, cfg: dict[str, Any] | None = None) -> tuple[bool, str]:
         c = cfg or self.load_effective()
@@ -181,18 +144,8 @@ class ConfigStore:
         if prov == "agy":
             if c.get("resolvedAgyBin"):
                 return True, f"Antigravity CLI ({c['resolvedAgyBin']})"
-            return False, "Antigravity CLI (`agy`) not found. Install `agy` or switch to Gemini / OpenAI API in Settings."
-        if prov == "gemini":
-            if c.get("geminiApiKey"):
-                return True, "Google Gemini API"
-            return False, "Gemini API key not configured. Add it in Settings or set GEMINI_API_KEY."
-        if prov == "openai":
-            base = (c.get("openaiBaseUrl") or "").strip()
-            is_local = base.startswith("http://127.0.0.1") or base.startswith("http://localhost")
-            if c.get("openaiApiKey") or is_local:
-                return True, f"OpenAI-Compatible API ({base or 'https://api.openai.com/v1'})"
-            return False, "OpenAI API key not configured. Add it in Settings or set OPENAI_API_KEY."
-        return False, "Open Settings to connect an agent, API or local server."
+            return False, "Antigravity CLI (`agy`) not found. Install agy or choose another agent in Settings."
+        return False, "Open Settings and choose an installed AI agent."
 
     def models_for_provider(self, cfg: dict[str, Any] | None = None) -> list[list[str]]:
         c = cfg or self.load_effective()
@@ -203,12 +156,8 @@ class ConfigStore:
                 base += [["sonnet", "Sonnet", "default"], ["opus", "Opus", "complex"], ["haiku", "Haiku", "quick"]]
         elif prov == "agy":
             base = [list(m) for m in AGY_MODELS]
-        elif prov == "gemini":
-            base = [list(m) for m in GEMINI_MODELS]
-        elif prov == "openai":
-            base = [list(m) for m in OPENAI_MODELS]
         else:
-            base = [list(m) for m in GEMINI_MODELS]
+            return []
 
         seen = {m[0] for m in base}
         for mid in c.get("discoveredModels", []):
@@ -242,29 +191,21 @@ class ConfigStore:
         for m in models:
             if len(m) >= 3 and m[2] == "default":
                 return m[0]
-        return models[0][0] if models else "gemini-2.5-flash"
+        return models[0][0] if models else ""
 
     def save_update(self, patch: dict[str, Any]) -> dict[str, Any]:
+        if "provider" in patch and patch["provider"] not in PROVIDERS:
+            raise ValueError("Choose a supported agent in Settings.")
         with _LOCK:
-            cfg = default_config()
-            if self.config_file.is_file():
-                try:
-                    disk = json.loads(self.config_file.read_text(encoding="utf-8"))
-                    if isinstance(disk, dict):
-                        for k, v in disk.items():
-                            if k == "weather" and isinstance(v, dict):
-                                cfg["weather"].update(v)
-                            elif k in cfg:
-                                cfg[k] = v
-                except Exception:
-                    pass
+            cfg = self.load_raw()
 
             # Keep existing single-provider configs working. Restore model preferences
             # on a switch, then apply any explicit edits to the new provider.
             profiles = cfg["modelProfiles"]
             fields = ("defaultModel", "customModels", "discoveredModels")
             if patch.get("provider", cfg["provider"]) != cfg["provider"]:
-                profiles[cfg["provider"]] = {key: cfg[key] for key in fields}
+                if cfg["provider"] in PROVIDERS:
+                    profiles[cfg["provider"]] = {key: cfg[key] for key in fields}
                 target = profiles.get(patch["provider"], {})
                 for key in fields:
                     cfg[key] = target.get(key, default_config()[key])
@@ -277,12 +218,7 @@ class ConfigStore:
                     continue
                 if k not in cfg:
                     continue
-                if k in ("geminiApiKey", "openaiApiKey"):
-                    # Keep existing key if frontend sends sentinel "__KEEP__"
-                    if v == "__KEEP__":
-                        continue
-                    cfg[k] = str(v or "").strip()
-                elif k == "weather" and isinstance(v, dict):
+                if k == "weather" and isinstance(v, dict):
                     cfg["weather"]["enabled"] = bool(v.get("enabled", False))
                     cfg["weather"]["city"] = str(v.get("city") or "").strip()
                     lat = v.get("lat")
@@ -331,11 +267,6 @@ class ConfigStore:
             "resolvedAgyBin": c["resolvedAgyBin"],
             "hasAgy": bool(c["resolvedAgyBin"]),
             "operatorModels": AGY_MODELS,
-            "hasGeminiKey": bool(c["geminiApiKey"]),
-            "geminiKeyMasked": _mask_secret(c["geminiApiKey"]),
-            "hasOpenaiKey": bool(c["openaiApiKey"]),
-            "openaiKeyMasked": _mask_secret(c["openaiApiKey"]),
-            "openaiBaseUrl": c["openaiBaseUrl"],
             "defaultModel": c["defaultModel"],
             "customModels": c["customModels"],
             "discoveredModels": c["discoveredModels"],

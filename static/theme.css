@@ -1051,14 +1051,13 @@ body.t-hand .ink-acts{display:none!important}
 #cfgStatusBanner{margin-bottom:16px;overflow-wrap:anywhere}
 #cfgDlg .agents{border:0;margin:0;padding:0}
 #cfgDlg legend{padding:0;margin-bottom:9px}
-#agentGrid,#apiGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-#apiGrid{margin-top:10px}
-#cfgDlg :is(#agentGrid,#apiGrid) label{
+#agentGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#cfgDlg #agentGrid label{
   display:flex;align-items:center;gap:10px;padding:11px;cursor:pointer;
   border:1px solid var(--line);border-radius:6px;background:var(--well);font-size:14px
 }
-#cfgDlg :is(#agentGrid,#apiGrid) label:is(:hover,:focus-within){border-color:var(--accT)}
-#cfgDlg :is(#agentGrid,#apiGrid) label:has(:checked){
+#cfgDlg #agentGrid label:is(:hover,:focus-within){border-color:var(--accT)}
+#cfgDlg #agentGrid label:has(:checked){
   border-color:var(--accT);background:var(--acc2);box-shadow:inset 3px 0 var(--accT)
 }
 #cfgDlg input[type=radio]{accent-color:var(--accT);margin:0;flex:none}
@@ -1071,11 +1070,8 @@ body.t-hand .ink-acts{display:none!important}
 #agentResult:not(:empty){margin-top:10px}
 #agentDocs{color:var(--accT)}
 #agentCheck{font-size:13px;height:36px;padding-inline:12px}
-#apiChoices{font-size:13px;border-block:1px solid var(--line);padding-block:10px}
-#apiChoices summary{cursor:pointer;font-weight:600}
-#cfgDlg input[type=password]{font:inherit;width:100%;background:var(--well);color:var(--ink);padding:10px;border:1px solid var(--line);border-radius:4px}
 @media(max-width:640px){
-  #agentGrid,#apiGrid{grid-template-columns:1fr}
+  #agentGrid{grid-template-columns:1fr}
   .agent-info{align-items:start;flex-direction:column;gap:8px}
   #cfgDlg .dl-b{padding:10px}
   #cfgSaveMsg:empty{display:none}

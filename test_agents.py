@@ -66,17 +66,48 @@ class AgentTests(unittest.TestCase):
 
     def test_explicit_missing_agent_never_falls_back(self):
         for name in agent_cli.NAMES:
-            c = self.store.save_update({"provider": name, "geminiApiKey": "private-key"})
+            c = self.store.save_update({"provider": name})
             self.assertFalse(c["ready"])
             self.assertEqual(name, c["activeProvider"])
             self.assertFalse(agent_cli.inspect_agent(name)["ok"])
-            self.assertNotIn("private-key", json.dumps(c))
+
+    def test_retired_providers_require_explicit_switch(self):
+        for name in ("gemini", "openai"):
+            old = {"provider": name, "defaultModel": "old", "geminiApiKey": "secret",
+                   "openaiApiKey": "secret", "openaiBaseUrl": "https://example.org",
+                   "modelProfiles": {name: {}, "codex": {"defaultModel": "saved"}},
+                   "appName": "My notes"}
+            self.store.config_file.write_text(json.dumps(old))
+            with patch("config.resolve_agy_bin", return_value="/bin/agy"):
+                c = self.store.public_view()
+            self.assertEqual("none", c["activeProvider"])
+            self.assertFalse(c["ready"])
+            self.assertEqual([], c["models"])
+            self.assertNotIn("secret", json.dumps(c))
+            with self.assertRaises(ValueError):
+                self.store.save_update({"provider": name})
+            with self.assertRaises(RuntimeError):
+                stream_completion(cfg={"activeProvider": name}, prompt="topic")
+            saved = self.store.save_update({"provider": "codex"})
+            self.assertEqual("saved", saved["defaultModel"])
+            self.assertEqual("My notes", saved["appName"])
+            disk = json.loads(self.store.config_file.read_text())
+            self.assertNotIn(name, disk["modelProfiles"])
+            self.assertFalse({"geminiApiKey", "openaiApiKey", "openaiBaseUrl"} & disk.keys())
+
+    def test_auto_ignores_http_credentials(self):
+        with patch.dict(os.environ, {"GEMINI_API_KEY": "key", "OPENAI_API_KEY": "key",
+                                     "OPENAI_BASE_URL": "http://localhost:11434/v1"}):
+            with patch("config.resolve_agy_bin", return_value=""):
+                self.assertEqual("none", self.store.public_view()["activeProvider"])
+            with patch("config.resolve_agy_bin", return_value="/bin/agy"):
+                self.assertEqual("agy", self.store.public_view()["activeProvider"])
 
     def test_model_preferences_are_separate(self):
-        self.store.save_update({"provider":"openai", "defaultModel":"old", "customModels":"a,b"})
+        self.store.save_update({"provider":"hermes", "defaultModel":"old", "customModels":"a,b"})
         c = self.store.save_update({"provider":"codex", "discoveredModels":["test-a"]})
         self.assertEqual(["cli-default", "test-a"], [m[0] for m in c["models"]])
-        self.assertEqual("old", self.store.save_update({"provider":"openai"})["defaultModel"])
+        self.assertEqual("old", self.store.save_update({"provider":"hermes"})["defaultModel"])
         self.assertEqual(["test-a"], self.store.save_update({"provider":"codex"})["discoveredModels"])
 
     def test_job_cannot_silently_switch_providers(self):

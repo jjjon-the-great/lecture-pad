@@ -14,8 +14,6 @@ Compose unhurried monograph-style courses page by page with live handwriting/ink
 - **Multimodal Side Chat & Personas:** Ask questions about any lecture page or PDF region, switch between teaching personas (`Neutral`, `Socratic`, `Playful Co-Pilot`, `Mentor`, `Drill Coach`), and persist chat history on disk.
 - **PDF Library & Split View:** Upload PDFs directly or optionally point Lecture Pad to a local documents folder. Annotate, chat, and open source PDFs side-by-side with lectures.
 - **Pluggable AI Backends:** Works out of the box with:
-  - **Google Gemini API** (API key)
-  - **OpenAI / OpenAI-Compatible APIs** (OpenAI, OpenRouter, **Ollama**, **LM Studio**, Groq, etc.)
   - **Codex, Grok Build, Claude Code and Hermes Agent** via the installed CLI
   - **Antigravity CLI (`agy`)** (auto-detected if installed, unlocking the optional Studio Operator drawer)
 - **Customizable Student Profile:** Edit or import a Markdown background & pedagogical preferences sheet (`profile.example.md`) so every lecture matches your exact prerequisites and taste.
@@ -47,7 +45,7 @@ chmod +x ./lecture
 
 Then open **`http://127.0.0.1:8765`** in your browser.
 
-### 2. Connect an agent or API
+### 2. Connect an agent
 
 Open **Settings → Use an existing account**. Choose an agent and sign in with its official command-line application on the machine running the server. Each agent is optional. Lecture Pad starts the installed CLI for study requests and leaves authentication to that CLI. It does not need a copy of your subscription token.
 
@@ -63,19 +61,9 @@ Use recent CLI versions on the server's PATH. You can also set `AGY_BIN` for Ant
 
 Choose **Save Settings** to apply your selection. Codex, Grok Build and Antigravity can add discovered IDs to the model menus after an account check. Leave the default model blank to use the provider default, or enter a model ID. Each provider keeps separate preferences. The four new agents return completed answers, and Lecture Pad sends the relevant history with each request. The Studio Operator drawer still runs Antigravity separately.
 
-**Automatic** retains the existing priority of Antigravity, Gemini API and OpenAI-compatible endpoints. The other agents require an explicit choice. For unattended setup, set `LECTURE_PROVIDER` to `codex`, `grok`, `claude`, `hermes`, `agy`, `gemini` or `openai` while the saved provider is automatic.
+**Automatic** uses Antigravity when available. To select another agent, use Settings or set `LECTURE_PROVIDER` to `codex`, `grok`, `claude`, `hermes` or `agy` while the saved provider is automatic.
 
-Under **API keys & local servers**, the existing options remain available.
-
-
-| Provider | In-UI Settings | Environment Variable(s) |
-| :--- | :--- | :--- |
-| **Google Gemini API** | Select `Google Gemini API` & paste key | `GEMINI_API_KEY=...` |
-| **OpenAI / OpenRouter** | Select `OpenAI / Compatible` & paste key | `OPENAI_API_KEY=...` (optional `OPENAI_BASE_URL=...`) |
-| **Ollama / LM Studio (Local)** | Click the `Ollama` or `LM Studio` preset & add your model name in Custom Models | `LECTURE_PROVIDER=openai OPENAI_BASE_URL=http://localhost:11434/v1` |
-| **Antigravity CLI (`agy`)** | Auto-detected on `PATH` (or set binary path) | `AGY_BIN=/path/to/agy` |
-
-Settings (including API keys) are stored locally in `data/config.json` (gitignored, `0600` permissions) and are never committed.
+If your previous provider is unavailable, choose an agent before generating new content. Saving settings drops obsolete API credentials from the local, gitignored `data/config.json` file.
 
 ---
 
@@ -99,7 +87,7 @@ lecture-pad/
 ├── server.py               # Local HTTP server & REST/NDJSON streaming API
 ├── config.py               # Unified config store (data/config.json + env vars)
 ├── agent_cli.py           # Local agent commands and account checks
-├── llm_backend.py          # Pluggable streaming LLM + vision engine (agy / Gemini / OpenAI)
+├── llm_backend.py          # Agent routing and image handling
 ├── job_manager.py          # Crash-recoverable background lecture generation runner
 ├── documents_library.py    # Optional local PDF scanner + uploaded PDFs
 ├── roadmap_bridge.py       # Optional Markdown study roadmap parser & PDF slicer

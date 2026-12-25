@@ -2,11 +2,7 @@
 """
 llm_backend.py — Pluggable streaming LLM + multimodal vision backend for Lecture Pad.
 
-Supports local agents (agent_cli.py) and the following providers with ZERO external Python dependencies (pure Python 3 stdlib):
-  1. `agy`    — Antigravity CLI (`agy --output-format stream-json --print`)
-  2. `gemini` — Google Gemini REST API (`streamGenerateContent?alt=sse`, vision + JSON mode)
-  3. `openai` — OpenAI-compatible REST API (`/chat/completions` with `stream: true`;
-                works with OpenAI, OpenRouter, Ollama, LM Studio, Groq, etc.)
+Delegates to the installed agent CLIs using only the Python standard library.
 """
 
 from __future__ import annotations
@@ -20,9 +16,6 @@ import shutil
 import subprocess
 import tempfile
 import threading
-import urllib.error
-import urllib.parse
-import urllib.request
 from pathlib import Path
 from typing import Any, Callable
 
@@ -135,32 +128,7 @@ def stream_completion(
             cancel_check=cancel_check,
             register_proc=register_proc,
         )
-    if prov == "gemini":
-        return _stream_gemini(
-            cfg=cfg,
-            prompt=prompt,
-            model=model,
-            want_json=want_json,
-            images_data_urls=images_data_urls or [],
-            image_paths=image_paths or [],
-            on_text=on_text,
-            cancel_check=cancel_check,
-        )
-    if prov == "openai":
-        return _stream_openai(
-            cfg=cfg,
-            prompt=prompt,
-            model=model,
-            want_json=want_json,
-            images_data_urls=images_data_urls or [],
-            image_paths=image_paths or [],
-            on_text=on_text,
-            cancel_check=cancel_check,
-        )
-    raise RuntimeError(
-        "No AI provider configured. Open ⚙️ Settings to add a Gemini API key, "
-        "OpenAI/Ollama endpoint, or Antigravity CLI (`agy`)."
-    )
+    raise RuntimeError("Open Settings and choose an installed AI agent.")
 
 
 def _stream_agy(
@@ -349,168 +317,3 @@ def _collect_image_parts(images_data_urls: list[str], image_paths: list[Path]) -
         except Exception:
             pass
     return parts[:8]
-
-
-def _stream_gemini(
-    *,
-    cfg: dict[str, Any],
-    prompt: str,
-    model: str,
-    want_json: bool,
-    images_data_urls: list[str],
-    image_paths: list[Path],
-    on_text: Callable[[str], bool] | None,
-    cancel_check: Callable[[], bool] | None,
-) -> dict[str, Any]:
-    api_key = (cfg.get("geminiApiKey") or "").strip()
-    if not api_key:
-        raise RuntimeError("Gemini API key is missing. Set it in ⚙️ Settings or GEMINI_API_KEY.")
-
-    mid = (model or "").strip() or "gemini-2.5-flash"
-    # If a stale agy/openai model id was sent from localStorage, fall back cleanly
-    if mid.startswith(("claude-", "gpt-", "o1", "o3")) or "carbon" in mid or "neon" in mid or "hydrogen" in mid:
-        mid = "gemini-2.5-flash"
-
-    parts: list[dict[str, Any]] = []
-    for mime, b64 in _collect_image_parts(images_data_urls, image_paths):
-        parts.append({"inline_data": {"mime_type": mime, "data": b64}})
-
-    final_prompt = prompt
-    if want_json:
-        final_prompt += "\n\nFINAL FORMAT CHECK: Output ONLY a single valid raw JSON object (no markdown fences, no commentary before or after)."
-    parts.append({"text": final_prompt})
-
-    body: dict[str, Any] = {
-        "contents": [{"role": "user", "parts": parts}],
-    }
-    if want_json:
-        body["generationConfig"] = {"responseMimeType": "application/json"}
-
-    url = (
-        f"https://generativelanguage.googleapis.com/v1beta/models/"
-        f"{urllib.parse.quote(mid, safe='')}:streamGenerateContent?alt=sse&key={urllib.parse.quote(api_key, safe='')}"
-    )
-    req = urllib.request.Request(
-        url,
-        data=json.dumps(body).encode("utf-8"),
-        headers={"Content-Type": "application/json"},
-        method="POST",
-    )
-
-    acc = ""
-    try:
-        with urllib.request.urlopen(req, timeout=180) as resp:
-            for raw_line in resp:
-                if cancel_check and cancel_check():
-                    raise RuntimeError("cancelled")
-                line = raw_line.decode("utf-8", errors="replace").strip()
-                if not line.startswith("data:"):
-                    continue
-                payload_str = line[5:].strip()
-                if not payload_str or payload_str == "[DONE]":
-                    continue
-                try:
-                    chunk = json.loads(payload_str)
-                except Exception:
-                    continue
-                cands = chunk.get("candidates") or []
-                if not cands:
-                    continue
-                cparts = (cands[0].get("content") or {}).get("parts") or []
-                delta = "".join(p.get("text", "") for p in cparts if isinstance(p, dict) and not p.get("thought"))
-                if delta:
-                    acc += delta
-                    if on_text and not on_text(acc):
-                        raise RuntimeError("cancelled")
-    except urllib.error.HTTPError as he:
-        err_body = he.read().decode("utf-8", errors="replace")[:400]
-        raise RuntimeError(f"Gemini API HTTP {he.code}: {err_body}") from he
-    except urllib.error.URLError as ue:
-        raise RuntimeError(f"Gemini API network error: {ue.reason}") from ue
-
-    return {"text": acc.strip(), "convId": "", "provider": "gemini", "model": mid}
-
-
-def _stream_openai(
-    *,
-    cfg: dict[str, Any],
-    prompt: str,
-    model: str,
-    want_json: bool,
-    images_data_urls: list[str],
-    image_paths: list[Path],
-    on_text: Callable[[str], bool] | None,
-    cancel_check: Callable[[], bool] | None,
-) -> dict[str, Any]:
-    api_key = (cfg.get("openaiApiKey") or "").strip()
-    base_url = (cfg.get("openaiBaseUrl") or "https://api.openai.com/v1").strip().rstrip("/")
-    is_local = base_url.startswith("http://127.0.0.1") or base_url.startswith("http://localhost")
-    if not api_key and not is_local:
-        raise RuntimeError("OpenAI API key is missing. Set it in ⚙️ Settings or OPENAI_API_KEY.")
-
-    mid = (model or "").strip() or "gpt-4o"
-    if "carbon" in mid or "neon" in mid or "hydrogen" in mid:
-        mid = "gpt-4o"
-
-    final_prompt = prompt
-    if want_json:
-        final_prompt += "\n\nFINAL FORMAT CHECK: Output ONLY a single valid raw JSON object (no markdown fences, no commentary before or after)."
-
-    img_parts = _collect_image_parts(images_data_urls, image_paths)
-    if img_parts:
-        content: Any = [{"type": "text", "text": final_prompt}]
-        for mime, b64 in img_parts:
-            content.append({"type": "image_url", "image_url": {"url": f"data:{mime};base64,{b64}"}})
-    else:
-        content = final_prompt
-
-    body: dict[str, Any] = {
-        "model": mid,
-        "stream": True,
-        "messages": [{"role": "user", "content": content}],
-    }
-    if want_json:
-        body["response_format"] = {"type": "json_object"}
-
-    headers = {"Content-Type": "application/json"}
-    if api_key:
-        headers["Authorization"] = f"Bearer {api_key}"
-
-    req = urllib.request.Request(
-        f"{base_url}/chat/completions",
-        data=json.dumps(body).encode("utf-8"),
-        headers=headers,
-        method="POST",
-    )
-
-    acc = ""
-    try:
-        with urllib.request.urlopen(req, timeout=180) as resp:
-            for raw_line in resp:
-                if cancel_check and cancel_check():
-                    raise RuntimeError("cancelled")
-                line = raw_line.decode("utf-8", errors="replace").strip()
-                if not line.startswith("data:"):
-                    continue
-                payload_str = line[5:].strip()
-                if not payload_str or payload_str == "[DONE]":
-                    continue
-                try:
-                    chunk = json.loads(payload_str)
-                except Exception:
-                    continue
-                choices = chunk.get("choices") or []
-                if not choices:
-                    continue
-                delta = (choices[0].get("delta") or {}).get("content") or ""
-                if delta:
-                    acc += delta
-                    if on_text and not on_text(acc):
-                        raise RuntimeError("cancelled")
-    except urllib.error.HTTPError as he:
-        err_body = he.read().decode("utf-8", errors="replace")[:400]
-        raise RuntimeError(f"OpenAI API HTTP {he.code}: {err_body}") from he
-    except urllib.error.URLError as ue:
-        raise RuntimeError(f"OpenAI API network error: {ue.reason}") from ue
-
-    return {"text": acc.strip(), "convId": "", "provider": "openai", "model": mid}
