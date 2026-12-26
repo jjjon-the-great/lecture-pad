@@ -1,0 +1,85 @@
+/* Settings and related dialogs */
+.pref-overlay .pref-box{border:1px solid var(--line)!important;border-radius:8px!important;background:var(--bar);box-shadow:none;overflow:hidden}
+.pref-overlay .pref-header{padding:16px 20px;border-bottom:1px solid var(--line);min-height:58px}
+.pref-overlay .pref-header h3{font:600 16px var(--sans);margin:0;flex:1}
+.pref-overlay .pref-header .tb{display:grid;place-items:center}
+.pref-overlay svg{width:18px;height:18px;stroke:currentColor;stroke-width:1.7;fill:none}
+.pref-overlay .pref-body{padding:20px;gap:18px;min-height:0}
+.pref-overlay .pref-footer,#cfgDlg .pref-footer{display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:14px 20px;border-top:1px solid var(--line)}
+.pref-overlay .pref-footer .mut{margin-right:auto;font-size:13px}
+.pref-overlay .pref-description{margin:0;color:var(--mut);font:13px/1.5 var(--sans)}
+.pref-overlay .pref-field{display:flex;flex-direction:column;gap:6px;min-width:0;font:14px var(--sans)}
+.pref-overlay .pref-field>span{font-weight:600}
+.pref-overlay .pref-field small,.pref-check small{font:13px/1.4 var(--sans);color:var(--mut)}
+.pref-overlay .pref-field input,.pref-overlay .pref-field textarea{width:100%;min-width:0;border:1px solid var(--line);border-radius:8px;background:var(--desk);color:var(--ink);padding:9px 11px;font:14px/1.45 var(--sans);box-shadow:none}
+.pref-overlay .pref-field input{height:38px}
+.pref-overlay .pref-field textarea{resize:vertical}
+.pref-overlay .pref-field :is(input,textarea):focus{outline:none;border-color:var(--mut)}
+.pref-overlay .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:36px;border-radius:8px;font:600 13px var(--sans)}
+.pref-overlay .btn.pri{background:var(--acc);border-color:var(--acc);color:var(--on-accent)}
+.pref-overlay :is(.settings-content,.pref-body)::-webkit-scrollbar{width:8px}
+.pref-overlay :is(.settings-content,.pref-body)::-webkit-scrollbar-thumb{background:var(--line);border-radius:8px}
+.settings-box{width:min(900px,100%);height:min(720px,calc(100vh - 32px))}
+.settings-layout{display:grid;grid-template-columns:190px minmax(0,1fr);flex:1;min-height:0}
+.settings-nav{display:flex;flex-direction:column;gap:3px;padding:16px 10px;border-right:1px solid var(--line);background:var(--desk)}
+.settings-nav button{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;text-align:left;border:0;border-radius:8px;background:transparent;color:var(--mut);font:500 14px var(--sans);cursor:pointer}
+.settings-nav button:hover{background:var(--hover);color:var(--ink)}
+.settings-nav button.active{background:var(--acc2);color:var(--ink);font-weight:600}
+.settings-content{overflow:auto;padding:24px 28px;min-height:0}
+.settings-content section{max-width:620px}
+.settings-content h4{font:600 18px var(--sans);margin:0 0 18px}
+.settings-content .pref-description{margin-bottom:22px}
+.pref-status{color:var(--mut);padding:4px 0;font:13px/1.45 var(--sans)}
+#cfgAgyBox{margin-top:18px}
+.pref-fields{display:grid;gap:18px}
+.pref-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pref-divider{height:1px;background:var(--line)}
+.pref-check{display:flex;align-items:flex-start;gap:10px;cursor:pointer}
+.pref-check input{accent-color:var(--acc);margin-top:3px}
+.pref-check span{display:grid;gap:3px}
+.profile-box{width:min(850px,100%)}
+.profile-tools{display:flex;align-items:end;gap:8px;flex-wrap:wrap}
+.profile-name{flex:1;min-width:200px!important}
+.profile-import{cursor:pointer}
+#profDlg #profTxt{min-height:300px;font:14px/1.55 ui-monospace,monospace}
+.feedback-box{width:min(680px,100%)}
+#fbDlg .fb-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+#fbDlg .fb-grid textarea{min-height:90px}
+#fbDlg .fb-res{background:var(--acc2);border:1px solid var(--line);border-radius:8px}
+.rosetta-box{width:min(850px,100%)}
+@media(max-width:640px){.settings-layout{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}.settings-nav{flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);padding:8px}.settings-nav button{width:auto;white-space:nowrap;padding:9px}.settings-content{padding:20px}.settings-box{height:min(760px,calc(100vh - 32px))}#fbDlg .fb-grid{grid-template-columns:1fr}#agentGrid label{gap:9px;padding:8px;font-size:14px;min-height:44px}#agentGrid label em{font-size:12px}.pref-overlay .pref-footer,#cfgDlg .pref-footer{padding:12px}}
+#cfgStatusBanner:empty,#agentResult:empty{display:none}
+#cfgDlg #agentGrid{display:grid;gap:3px}
+#agentGrid label{display:flex;align-items:center;gap:14px;min-height:49px;cursor:pointer;padding:10px 14px;border-radius:8px;font:500 15px var(--sans)}
+#agentGrid label:has(:checked){background:var(--acc2)}
+#agentGrid label:hover{background:var(--hover)}
+#agentGrid label:has(:focus-visible){outline:2px solid var(--acc)}
+#agentGrid input{margin:0;accent-color:var(--acc);width:16px;height:16px;flex:none}
+#agentGrid label em{margin-left:auto;color:var(--mut);font:13px var(--sans)}
+#agentGrid svg,#agentGrid img{width:22px;height:22px;flex:none;object-fit:contain}
+#agentGrid img.agy{transform:scale(1.35)}
+#agentGrid img.hermes{height:26px}
+html[data-scheme=dark] #agentGrid :is(.codex,.claude,.grok),
+html[data-scheme=light] #agentGrid .hermes{filter:invert(1)}
+#cfgDlg .agent-info{margin-top:18px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#agentHelp{font:13px var(--mono);margin-right:10px}
+#agentDocs{font:13px var(--sans);color:var(--acc)}
+#agentResult{color:var(--mut);font:13px/1.5 var(--sans);margin-top:10px}
+.profile-tools a{color:var(--ink);text-decoration:none}
+.settings-content{scrollbar-gutter:stable}
+#cfgStatusBanner{overflow-wrap:anywhere}
+@media(max-width:640px){
+ .settings-nav button{flex:none}
+ .pref-overlay .pref-header{padding:9px 14px}
+ .pref-overlay .pref-body,.settings-content{padding:14px}
+ .profile-tools{align-items:stretch}
+ .profile-tools .btn{padding-inline:9px}
+ .pref-overlay .pref-footer{flex-wrap:wrap}
+}
+@media(max-width:640px){
+ .settings-nav{display:grid;grid-template-columns:1fr 1fr;gap:3px}
+ .settings-nav button{font-size:13px;padding:7px 8px;gap:6px}
+ .settings-nav button svg{width:15px;height:15px}
+ #cfgDlg .agent-info{gap:8px}
+ .pref-overlay .pref-footer .btn{padding-inline:10px}
+}

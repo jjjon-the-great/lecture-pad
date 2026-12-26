@@ -204,7 +204,7 @@ def parse_roadmap(
         active_proj = (m_ap.group(1) or m_ap.group(2) or "").strip("* ")
     m_ai = re.search(r"\*\*Active Working Item:\*\*\s*(.+)", text)
     if m_ai:
-        active_item = m_ai.group(1).strip("* ")
+        active_item = m_ai.group(1).strip("* `")
 
     # 2. Parse Phase A (`#### Item P1.x: ...`) and Phase B (`#### Goal G1.x: ...`)
     node_headers = list(
@@ -227,7 +227,7 @@ def parse_roadmap(
         block = text[start:end].strip()
 
         phase = "A" if nid.startswith("P") else "B"
-        m_st = re.search(r"\*\*Status:\*\*\s*`?([^`\n]+)`?", block)
+        m_st = re.search(r"\*\*Status:\*\*\s*([^\n]+)", block)
         raw_status = m_st.group(1).strip() if m_st else ("Queued" if phase == "A" else "Backlog")
 
         status_kind = "queued"
@@ -239,7 +239,7 @@ def parse_roadmap(
             status_kind = "research"
 
         m_est = re.search(r"\*\*Estimated Time:\*\*\s*([^\n]+)", block)
-        est_str = m_est.group(1).strip() if m_est else ("4–6 hrs" if phase == "B" else "")
+        est_str = m_est.group(1).strip() if m_est else ""
         est_minutes = 120
         m_hrs = re.search(r"(\d+)\s*[–\-—]\s*(\d+)\s*hours?|(\d+)\s*hr", est_str, re.IGNORECASE)
         if m_hrs:
@@ -249,7 +249,7 @@ def parse_roadmap(
             est_minutes = 90
 
         # Skip-for-now guardrails
-        skips = [s.strip() for s in re.findall(r"\*Skip for now[^:]*:\*\s*([^\n]+)", block, re.IGNORECASE)]
+        skips = [s.strip() for s in re.findall(r"\*Skip for now[^:]*:\*+\s*([^\n]+)", block, re.IGNORECASE)]
         if not skips:
             skips = [s.strip() for s in re.findall(r"treat the remaining ([^.\n]+as unnecessary[^\n.]*)", block, re.IGNORECASE)]
 
@@ -347,8 +347,6 @@ def build_roadmap_spine_digest(roadmap_data: dict) -> str:
     """Compact ~1.2 KB Prerequisite & Horizon Spine injected into lectures and chats."""
     if not roadmap_data.get("ok"):
         return ""
-    if PdfReader is None or PdfWriter is None:
-        raise RuntimeError("PDF slicing requires `pypdf` (`pip install pypdf`).")
     nodes = roadmap_data.get("nodes") or []
     mastered = [f"{n['id']} ({n['title']})" for n in nodes if n["status"] == "done"]
     active = [f"{n['id']} ({n['title']})" for n in nodes if n["status"] == "active"]
@@ -395,8 +393,6 @@ def slice_node_pdfs(roadmap_data: dict, node_id: str) -> dict:
     (applying `PDF = book + offset`!), returning extracted text + sliced PDF metadata
     so 1-Click 'Compose Lecture' never dumps an entire 300-page book into context!
     """
-    if PdfReader is None or PdfWriter is None:
-        raise RuntimeError("PDF slicing requires `pypdf` (`pip install pypdf`).")
     nodes = roadmap_data.get("nodes") or []
     node = next((n for n in nodes if n["id"].upper() == node_id.upper()), None)
     if not node:
@@ -407,6 +403,8 @@ def slice_node_pdfs(roadmap_data: dict, node_id: str) -> dict:
         fp = Path(r["path"])
         if not fp.is_file():
             continue
+        if PdfReader is None or PdfWriter is None:
+            raise RuntimeError("PDF slicing requires `pypdf` (`pip install pypdf`).")
         reader = PdfReader(str(fp), strict=False)
         total = len(reader.pages)
         off = r.get("offset") or 0

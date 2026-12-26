@@ -1,6 +1,6 @@
 # Student Background & Pedagogical Preferences (Template)
 
-> **Purpose:** Portable student profile injected into Lecture Pad's syllabus composer and live page authoring. Edit this directly in the UI (**✏️ View / Edit** on the home screen) or import your own `.md` file!
+> Edit your background and study preferences in **Learning profile** or import a Markdown file. Lecture Pad uses these details to plan and write your lectures.
 
 ## 1. Academic & Technical Background
 * **Level & Field:** (e.g., Undergraduate / MSc / PhD student in Mathematics, Computer Science, Physics, Engineering, etc.)

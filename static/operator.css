@@ -1,0 +1,35 @@
+/* Studio Operator */
+#opDrawer{top:58px;min-width:0;max-width:100vw;background:var(--bar);border-left:1px solid var(--line);box-shadow:none;font:14px/1.5 var(--sans)}
+#opHead{gap:6px;padding:12px 14px;min-height:58px;background:var(--bar);border-bottom:1px solid var(--line)}
+#opHead b{flex:1 0 auto;margin-right:auto;color:var(--ink);font:600 14px var(--sans)}
+#opModeSel,#opModel{height:34px;min-width:0;max-width:150px;padding:0 8px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:13px var(--sans)}
+#opModeSel.dev{border-color:var(--acc);color:var(--ink)}
+#opWide,#opReset,#opClose{display:inline-flex;align-items:center;justify-content:center;height:34px;min-width:34px;padding:0 8px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:600 13px var(--sans);cursor:pointer}
+#opWide svg,#opClose svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#opWide:hover,#opReset:hover,#opClose:hover{background:var(--hover);border-color:var(--line);color:var(--ink)}
+#opResize:hover::after,#opDrawer.resizing #opResize::after{background:var(--acc)}
+#opMsgs{min-height:0;overflow:auto;padding:18px 16px;gap:16px;font:14px/1.6 var(--sans);scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+#opMsgs::-webkit-scrollbar{width:8px}
+#opMsgs::-webkit-scrollbar-thumb{background:var(--line);border:2px solid transparent;border-radius:8px;background-clip:padding-box}
+.op-empty{margin:auto 0;color:var(--mut);font-size:13px;max-width:340px}
+.op-empty b{color:var(--ink);font:600 16px var(--sans)}
+.op-empty p{margin:8px 0}
+.op-msg{max-width:100%;padding:10px 12px;border-radius:8px;overflow-wrap:anywhere}
+.op-msg.u{max-width:88%;border:0;background:var(--acc2);color:var(--ink)}
+.op-msg.a{border:0;background:transparent;padding:0;color:var(--ink)}
+.op-msg p:first-child{margin-top:0}.op-msg p:last-child{margin-bottom:0}
+.op-tools{gap:5px;margin-bottom:8px}
+.op-tool-chip{padding:3px 7px;border-radius:6px;background:var(--panel);border:1px solid var(--line);color:var(--mut);font:13px var(--sans)}
+.op-meta{min-height:30px;padding:5px 14px;background:var(--bar);color:var(--mut);font:13px var(--sans)}
+#opForm{align-items:flex-end;gap:8px;padding:12px 14px;background:var(--bar)}
+#opIn{min-width:0;min-height:68px;max-height:240px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:14px/1.5 var(--sans)}
+#opIn:focus{outline:none;border-color:var(--acc)}
+#opSend{height:36px;padding:0 14px;border:1px solid var(--acc);border-radius:8px;background:var(--acc);color:var(--on-accent);font:600 13px var(--sans)}
+#opSend:hover:not(:disabled){color:var(--desk)}
+@media(max-width:600px){
+  #opDrawer{top:0;width:100vw;max-width:100vw}
+  #opHead{padding:10px;gap:5px}
+  #opHead b{flex-basis:calc(100% - 120px)}
+  #opModeSel,#opModel{max-width:calc(50% - 4px);flex:1}
+  #opResize{display:none}
+}

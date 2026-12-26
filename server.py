@@ -575,11 +575,13 @@ class LecturePadHandler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
-    def _send_bytes(self, data: bytes, content_type: str, status: int = 200) -> None:
+    def _send_bytes(
+        self, data: bytes, content_type: str, status: int = 200, *, cache_control: str = "no-store"
+    ) -> None:
         self.send_response(status)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(data)))
-        self.send_header("Cache-Control", "no-store")
+        self.send_header("Cache-Control", cache_control)
         self.end_headers()
         self.wfile.write(data)
 
@@ -619,7 +621,9 @@ class LecturePadHandler(BaseHTTPRequestHandler):
                     ".png": "image/png",
                     ".json": "application/json; charset=utf-8",
                 }.get(target.suffix.lower(), "application/octet-stream")
-                self._send_bytes(target.read_bytes(), ctype)
+                # Reuse the botanical prints when navigating between themes.
+                cache = "private, max-age=3600" if ctype == "image/png" else "no-store"
+                self._send_bytes(target.read_bytes(), ctype, cache_control=cache)
                 return
 
             if path == "/api/config":

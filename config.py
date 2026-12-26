@@ -105,8 +105,10 @@ class ConfigStore:
         # or always for explicit LECTURE_* vars)
         if os.environ.get("LECTURE_APP_NAME"):
             cfg["appName"] = os.environ["LECTURE_APP_NAME"].strip()
-        if os.environ.get("LECTURE_PROVIDER") and cfg["provider"] == "auto":
-            cfg["provider"] = os.environ["LECTURE_PROVIDER"].strip().lower()
+        cfg["configuredProvider"] = cfg["provider"]
+        default_provider = os.environ.get("LECTURE_PROVIDER", "").strip().lower() or "auto"
+        if cfg["provider"] == "auto":
+            cfg["provider"] = default_provider
         if os.environ.get("LECTURE_DOCUMENTS_DIR") and not cfg["documentsDir"]:
             cfg["documentsDir"] = os.environ["LECTURE_DOCUMENTS_DIR"].strip()
         if os.environ.get("LECTURE_ROADMAP_MD") and not cfg["roadmapPath"]:
@@ -123,6 +125,7 @@ class ConfigStore:
             ]
 
         cfg["resolvedAgyBin"] = resolve_agy_bin(cfg.get("agyBin", ""))
+        cfg["serverDefault"] = self._detect_provider({**cfg, "provider": default_provider})
         cfg["activeProvider"] = self._detect_provider(cfg)
         return cfg
 
@@ -260,6 +263,8 @@ class ConfigStore:
         return {
             "appName": c["appName"] or "Lecture Pad",
             "provider": c["provider"],
+            "configuredProvider": c["configuredProvider"],
+            "serverDefault": c["serverDefault"],
             "activeProvider": c["activeProvider"],
             "ready": ready,
             "statusDetail": detail,

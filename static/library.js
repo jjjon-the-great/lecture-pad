@@ -53,7 +53,12 @@ const pgAnim={raf:0,from:0,to:0,t0:0,dur:0,v:0,
 viewer.addEventListener('wheel',()=>pgAnim.stop(),{passive:true});
 viewer.addEventListener('pointerdown',()=>pgAnim.stop(),true);
 function goToPage(n,instant){if(!lec||!P.length)return;n=Math.max(1,Math.min(P.length,n|0));navT={n,t:instant?0:Date.now()};jk.stop();fling.stop();const p=P[n-1];if(!p)return;const top=p.pw.offsetTop-12;if(instant){pgAnim.stop();viewer.scrollTop=top}else pgAnim.go(top);$('#pgIn').value=n}
-let bnT=null;viewer.addEventListener('scroll',()=>{if(!lec||bnT)return;bnT=setTimeout(()=>{bnT=null;if(!lec||!P.length)return;const v=visiblePage();if(document.activeElement!==$('#pgIn'))$('#pgIn').value=v+1;if(isBook()&&lec.lastPage!==v){lec.lastPage=v;saveCurSoon()}},150)},{passive:true});
+let bnT=null;viewer.addEventListener('scroll',()=>{if(!lec||bnT)return;bnT=setTimeout(()=>{bnT=null;if(!lec||!P.length)return;const v=visiblePage();if(document.activeElement!==$('#pgIn'))$('#pgIn').value=v+1;if(!isBook()){const part=lec.pages[v]?.part||1;document.querySelectorAll('#parts li:not(.pgrp)').forEach((el,i)=>{
+    const current=i+1===part;
+    el.classList.toggle('cur',current);
+    if(current)el.firstElementChild.setAttribute('aria-current','step');
+    else el.firstElementChild.removeAttribute('aria-current');
+  })}if(isBook()&&lec.lastPage!==v){lec.lastPage=v;saveCurSoon()}},150)},{passive:true});
 function updPgTot(){if(!lec)return;$('#pgTot').textContent='/ '+P.length;if(document.activeElement!==$('#pgIn'))$('#pgIn').value=P.length?visiblePage()+1:''}
 $('#pgIn').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();goToPage(parseInt(e.target.value,10)||1);viewer.focus({preventScroll:true})}else if(e.key==='Escape'){e.preventDefault();e.target.value=visiblePage()+1;viewer.focus({preventScroll:true})}});
 $('#pgIn').addEventListener('focus',e=>{const t=e.target;setTimeout(()=>{if(document.activeElement===t&&!/^\d$/.test(t.value))t.select()},0)});
@@ -61,7 +66,7 @@ $('#pgPrev').onclick=()=>goToPage(curPage());$('#pgNext').onclick=()=>goToPage(c
 async function renderOutline(){
   const box=$('#bookToc'),doc=BOOK;box.innerHTML='<p class="mut">Loading table of contents…</p>';OUT=[];
   let o=null;try{o=await doc.getOutline()}catch(e){}if(BOOK!==doc)return;
-  if(!o||!o.length){box.innerHTML='<p class="mut">No embedded outline in this PDF — jump to any page above.</p>';return}
+  if(!o||!o.length){box.innerHTML='<p class="mut">This PDF has no outline.</p>';return}
   const walk=(items,d)=>{for(const it of items){if(OUT.length>=800)return;OUT.push({t:String(it.title||'').trim()||'—',dest:it.dest,d});if(it.items&&it.items.length&&d<4)walk(it.items,d+1)}};walk(o,0);
   if(!Array.isArray(lec.tocCol))lec.tocCol=OUT.map((x,k)=>OUT[k+1]&&OUT[k+1].d>x.d?k:-1).filter(k=>k>=0);
   drawOutline();
@@ -104,14 +109,14 @@ async function openBook(b,doc){
   renderToc();relayout();bookObserve();
   const id=b.id;b.annotated.forEach(i=>store.getInk(id,i).then(v=>{if(v&&lec===b&&P[i]){P[i].strokes=v.s||[];P[i].texts=v.t||[];P[i].dirty=!!v.d;redraw(i);renderTexts(i)}}).catch(()=>{}));
   requestAnimationFrame(()=>goToPage((b.lastPage||0)+1,true));
-  status('');saveCur(b);
+  status('');setTool('hand');toggleChat(window.innerWidth>1180,false);saveCur(b);
 }
 function closeBook(){if(bio){bio.disconnect();bio=null}bq.clear();near.clear();if(BOOK){try{BOOK.destroy()}catch(e){}BOOK=null}OUT=[];$('#bookToc').innerHTML='';document.body.classList.remove('bookmode')}
 /* ---------- home: library of PDFs ---------- */
 let BOOKS=[],BOOK_VIEW='smart';
 try{BOOK_VIEW=localStorage.getItem('lecpad:bview')||'smart'}catch(e){}
 const DEFAULT_OPEN_SHELVES=['continue_reading','active_research','lecture_studios','core_books','recent_drops'];
-let OPEN_GRPS=new Set(DEFAULT_OPEN_SHELVES);
+let OPEN_GRPS=new Set([...DEFAULT_OPEN_SHELVES,'other_docs','uploaded']);
 try{const sv=JSON.parse(localStorage.getItem('lecpad:openGrps')||'null');if(Array.isArray(sv))OPEN_GRPS=new Set(sv)}catch(e){}
 const saveOpenGrps=()=>{try{localStorage.setItem('lecpad:openGrps',JSON.stringify([...OPEN_GRPS]))}catch(e){}};
 function syncViewBtns(){
@@ -129,24 +134,14 @@ $('#bvColAll').onclick=()=>{OPEN_GRPS.clear();saveOpenGrps();drawBooks()};
 
 async function renderBooks(){
   await store.ready;let list=[];try{list=await store.listBooks()}catch(e){}
-  if(!document.body.classList.contains('home'))return;BOOKS=list;
-  $('#bookCount').textContent=list.length?'· '+list.length:'';
-  $('#bookQ').hidden=list.length<=3;
-  $('#bookViews').hidden=list.length<=3;
-  const as=await cu('assets');
-  $('#bookNote').innerHTML=store.disk?'<p class="mut">Auto-indexed from <code>~/Documents</code> (strictly read-only; annotations save to <code>lecture_pad/data/</code>).</p>':!store.db?'<p class="mut">Files and annotations are stored in this browser.</p>':!as?'<p class="mut">PDFs stored locally; annotations synced.</p>':'';
-  drawBooks();
+  BOOKS=list;
+  $('#splitPicker').hidden=!list.some(hasSourcePdf);
+  if(!document.body.classList.contains('home'))return;
+  $('#bookViews').hidden=!list.length;
+  drawBooks(); refreshDesk();
 }
-function renderBookCard(b,showPath){
-  const n=b.n||0,at=(b.lastPage||0)+1,pc=n?Math.round(100*at/n):0,an=(b.annotated||[]).length;
-  return '<div class="li bkc"><div><b>'+esc(b.title)+(b.studioBook?'<span class="st-badge">🎓 Studio</span>':'')+(b.roadmapScope?'<span class="st-badge">🗺️ Roadmap</span>':'')+'</b>'+
-    (showPath&&b.folderPath?'<div class="fpath">📂 '+esc(b.folderPath)+'</div>':'')+
-    '<div class="meta">'+n+' pp. · p. '+at+(an?' · ✍️ ink on '+an+' pp.':'')+' · '+esc(new Date(b.updated||0).toLocaleDateString('en-GB'))+'</div></div>'+
-    (at>1||an?'<div class="pbar" aria-hidden="true"><i style="width:'+pc+'%"></i></div>':'')+
-    '<div class="acts"><button class="btn" data-bopen="'+esc(b.id)+'">'+(b.lastPage||an?'Resume':'Open')+'</button>'+
-    (b.studioPdfUrl?'<button class="btn sec" data-buse="'+esc(b.id)+'" title="Attach this PDF as source material in the Lecture Composer">🎓 To Lecture</button>':'')+
-    '<button class="delb" data-bdel="'+esc(b.id)+'" data-t="'+esc(b.title)+'" data-n="'+n+'" aria-label="Hide '+esc(b.title)+'">'+(b.docBook||b.studioBook?'Hide…':'Delete…')+'</button></div></div>';
-}
+function renderBookCard(b,showPath){return itemRow(b,true,showPath)}
+
 function buildFolderTree(list){
   const root={name:'',path:'',books:[],kids:new Map(),total:0};
   for(const b of list){
@@ -168,12 +163,16 @@ function renderTreeNode(node,forceOpen,depth){
   const kidsHtml=[...node.kids.values()].sort((a,b)=>a.name.localeCompare(b.name)).map(k=>renderTreeNode(k,forceOpen,depth+1)).join('');
   const booksHtml=node.books.slice().sort((a,b)=>(b.updated||0)-(a.updated||0)).map(b=>renderBookCard(b,false)).join('');
   return '<div class="grp'+(open?'':' closed')+'" data-grp="'+esc(node.path)+'">'+
-    '<button type="button" class="grp-h" data-gtog="'+esc(node.path)+'"><span class="arw">▼</span><span>📁 <span>'+esc(node.name)+'</span></span><span class="cnt">'+node.total+'</span></button>'+
+    '<button type="button" class="grp-h" data-gtog="'+esc(node.path)+'"><span class="arw">'+icon('chevron-down',16)+'</span><span><span>'+esc(node.name)+'</span></span><span class="cnt">'+node.total+'</span></button>'+
     '<div class="grp-b">'+(kidsHtml?'<div class="fsub">'+kidsHtml+'</div>':'')+booksHtml+'</div></div>';
 }
 function drawBooks(){
+  renderBookRows();
+  paintCovers($('#books'));
+}
+function renderBookRows(){
   const box=$('#books'),q=$('#bookQ').value.trim().toLowerCase();
-  if(!BOOKS.length){box.innerHTML='<p class="mut lib-empty">No PDFs in library yet.</p>';return}
+  if(!BOOKS.length){box.innerHTML=emptyView('files','Drop a PDF here','Or connect a folder to browse your local files.',true);return}
   const list=q?BOOKS.filter(b=>(String(b.title||'')+' '+String(b.name||'')+' '+String(b.relPath||'')+' '+String(b.folderPath||'')).toLowerCase().includes(q)):BOOKS;
   if(!list.length){box.innerHTML='<p class="mut lib-empty">No matching PDF or folder.</p>';return}
   const forceOpen=q.length>0;
@@ -185,11 +184,11 @@ function drawBooks(){
   const groups=[];
   const touched=list.filter(b=>b.userTouched||(b.annotated&&b.annotated.length));
   if(touched.length&&!q){
-    groups.push({id:'continue_reading',label:'✍️ Continue Reading & Annotated',books:touched.slice().sort((a,b)=>(b.updated||0)-(a.updated||0))});
+    groups.push({id:'continue_reading',label:'Continue reading',books:touched.slice().sort((a,b)=>(b.updated||0)-(a.updated||0))});
   }
   const byShelf=new Map();
   for(const b of list){
-    const sid=b.shelfId||'other_docs',lbl=b.shelfLabel||'📄 Other Documents',rk=b.shelfRank||99;
+    const sid=b.shelfId||'other_docs',lbl=b.shelfLabel||'Other Documents',rk=b.shelfRank||99;
     if(!byShelf.has(sid))byShelf.set(sid,{id:sid,label:lbl,rank:rk,books:[]});
     byShelf.get(sid).books.push(b);
   }
@@ -197,7 +196,7 @@ function drawBooks(){
   box.innerHTML=groups.map(g=>{
     const open=forceOpen||OPEN_GRPS.has(g.id);
     return '<div class="grp'+(open?'':' closed')+'" data-grp="'+esc(g.id)+'">'+
-      '<button type="button" class="grp-h" data-gtog="'+esc(g.id)+'"><span class="arw">▼</span><span>'+esc(g.label)+'</span><span class="cnt">'+g.books.length+'</span></button>'+
+      '<button type="button" class="grp-h" data-gtog="'+esc(g.id)+'"><span class="arw">'+icon('chevron-down',16)+'</span><span>'+esc(g.label.replace(/^[^\p{L}\p{N}]+/u,''))+'</span><span class="cnt">'+g.books.length+'</span></button>'+
       '<div class="grp-b">'+g.books.map(b=>renderBookCard(b,true)).join('')+'</div></div>';
   }).join('');
 }
@@ -212,17 +211,17 @@ $('#books').addEventListener('click',async e=>{
   const useBtn=e.target.closest('[data-buse]');
   if(useBtn){
     const b=BOOKS.find(x=>x.id===useBtn.dataset.buse)||await store.getBook(useBtn.dataset.buse).catch(()=>null);
-    if(!b||!b.studioPdfUrl)return;
+    if(!b)return;
     status('Attaching "'+clip(b.title,40)+'" to Lecture Composer…',true);
     try{
-      const r=await fetch(b.studioPdfUrl);if(!r.ok)throw new Error('fetch');
+      const r=await fetch(b.studioPdfUrl||('/api/store/book-pdf/'+encodeURIComponent(b.id)));if(!r.ok)throw new Error('fetch');
       const bl=await r.blob();
       const f=new File([bl],b.name||(b.title+'.pdf'),{type:'application/pdf'});
       await addRefs([f]);
       if(!$('#topic').value.trim())$('#topic').value=b.title.replace(/\s*—\s*.+$/,'');
-      $('#topic').scrollIntoView({behavior:'smooth',block:'center'});
+      showPage('compose');
       $('#topic').focus();
-      status('Attached to Lecture Composer! Pick duration and click "Start Lecture".',false);
+      status('');
     }catch(err){status('Could not attach PDF.',false)}
     return;
   }
@@ -250,29 +249,17 @@ $('#bookIn').onchange=e=>{const f=e.target.files&&e.target.files[0];e.target.val
 {const bd=$('#bdrop');bd.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('#bookIn').click()}});
  bd.addEventListener('dragover',e=>{e.preventDefault();bd.classList.add('over')});bd.addEventListener('dragleave',()=>bd.classList.remove('over'));
  bd.addEventListener('drop',e=>{e.preventDefault();bd.classList.remove('over');addBook(e.dataTransfer.files&&e.dataTransfer.files[0])});}
-let libTab='road';try{libTab=localStorage.getItem('lecpad:tab')||'road';if(!['road','lec','book'].includes(libTab))libTab='road'}catch(e){}
-function setTab(t){
-  libTab=t;
-  $('#tabRoad').setAttribute('aria-selected',t==='road');
-  $('#tabLec').setAttribute('aria-selected',t==='lec');
-  $('#tabBook').setAttribute('aria-selected',t==='book');
-  $('#roadSec').hidden=t!=='road';
-  $('#lecSec').hidden=t!=='lec';
-  $('#bookSec').hidden=t!=='book';
-  try{localStorage.setItem('lecpad:tab',t)}catch(e){}
-  if(t==='road'&&typeof centerRoadmapOnActive==='function')requestAnimationFrame(()=>centerRoadmapOnActive(false));
-}
-$('#tabRoad').onclick=()=>setTab('road');$('#tabLec').onclick=()=>setTab('lec');$('#tabBook').onclick=()=>setTab('book');setTab(libTab);
-
+let libTab='home';
 /* ---------- views ---------- */
 function openUI(){
   closeBook();
+  $('.toc-options').open=false;
   document.body.classList.remove('home');$('#home').hidden=true;L=LBL[lec.lang]||LBL.en;
   const defM=defaultModelId;
   if(!lec.mTeach||!MODELS.some(m=>m[0]===lec.mTeach))lec.mTeach=defM;
   $('#popModel').value=lec.mTeach;$('#tocModel').value=lec.mTeach;$('#tocEff').value=lec.effort||'';$('#tocSetNote').textContent='';
   $('#rosBtn').disabled=!(lec.rosetta||lec.hasRosettaPdf||lec.conventions||lec.runningExample);
-  if($('#tocDoneBtn'))$('#tocDoneBtn').textContent=lec.done?'↺ Reopen Lecture (Completed)':'✓ Mark Completed';
+  if($('#tocDoneBtn'))$('#tocDoneBtn').textContent=lec.done?'Reopen lecture':'Mark complete';
   updRevealBtn();renderTocRoadmap();if(typeof renderTocLiterature==='function')renderTocLiterature();
   stopPrefetch();if(chatOp)chatOp.stop();P.forEach(p=>p.ro&&p.ro.disconnect());docEl.innerHTML='';P=[];resetTree();updUndo();
   const defChat=quickModelId;
@@ -281,49 +268,44 @@ function openUI(){
   renderToc();relayout();viewer.scrollTop=0;
   const id=lec.id;
   lec.pages.forEach((pg,i)=>store.getInk(id,i).then(v=>{if(v&&lec&&lec.id===id&&P[i]){P[i].strokes=v.s||[];P[i].texts=v.t||[];P[i].dirty=!!v.d;redraw(i);renderTexts(i)}}).catch(()=>{}));
-  requestAnimationFrame(()=>{const last=P[P.length-1];if(last)last.pw.scrollIntoView({block:'start'})});
+  requestAnimationFrame(()=>{const last=P[lec?.starter!=null?lec.lastPage||0:P.length-1];if(last)last.pw.scrollIntoView({block:'start'})});
   setTool('hand');
-  if(window.innerWidth>1020)toggleChat(true);
+  toggleChat(window.innerWidth>1180,false);
   // Automatically pre-fetch the next page in the background while reading
   if(lec.ahead!==false&&!lec.done&&!lec.blankMode&&lec.pages.length){
     sampleP.then(()=>{if(lec&&lec.id===id)setTimeout(()=>{if(lec&&lec.id===id)warmUp()},900)});
   }
 }
 function goHome(){
-  if(busy)busy.stop();if(chatOp)chatOp.stop();stopPrefetch();$('#pop').hidden=true;
+  if(busy)busy.stop();if(chatOp)chatOp.stop();stopPrefetch();$('#pop').hidden=true;$('#barMorePop').hidden=true;
   deliveredInSession=false;
   if(typeof closeSplitPdf==='function')closeSplitPdf();
-  if(isBook()){lec.lastPage=visiblePage();saveCur(lec)}closeBook();
+  if(isBook()||lec?.starter!=null){lec.lastPage=visiblePage();saveCur(lec)}closeBook();
   lec=null;P.forEach(p=>p.ro&&p.ro.disconnect());docEl.innerHTML='';P=[];resetTree();updUndo();toggleTree(false);
-  document.body.classList.add('home');$('#home').hidden=false;$('#toc').classList.remove('open');viewer.scrollTop=0;renderRoadmap();renderLib();renderBooks();
+  document.body.classList.add('home');$('#home').hidden=false;showPage(libTab==='compose'?'home':libTab);$('#toc').classList.remove('open');viewer.scrollTop=0;renderRoadmap();renderLib();renderBooks();
 }
 function renderToc(){
   if(!lec)return;
   updPgTot();
   if(isBook()){$('#tocTitle').textContent=lec.title;$('#tocMeta').textContent=lec.n+' pages'+(lec.local?' · Stored in browser':'');renderOutline();return}
-  const cur=lec.pages.length?lec.pages[lec.pages.length-1].part||1:1;
+  const cur=lec.pages[visiblePage()]?.part||1;
   $('#tocTitle').innerHTML=renderInlineMath(lec.title);
   typeset($('#tocTitle'));
-  $('#tocMeta').textContent=lec.pages.length+' pages'+(lec.minutes?' of ~'+plan(lec.minutes).pages+' · '+durTxt(lec.minutes):'')+(lec.researchMode?' · 🔬 Research Pad':'')+(lec.done?' · Completed':'')+' · '+mName(lec.mTeach);
+  $('#tocMeta').textContent='';
   let lastGrp='',partsHtml='';
   lec.outline.parts.forEach((x,k)=>{
-    const n=k+1,st=lec.done||n<cur?'done':n===cur?'cur':'',first=lec.pages.findIndex(p=>(p.part||1)===n);
-    const partPages=lec.pages.filter(p=>(p.part||1)===n);
-    const sbCnt=partPages.filter(p=>p.kind==='clarify').length;
-    const coreCnt=partPages.length-sbCnt;
-    const pips=(coreCnt||sbCnt||st==='done')
-      ?'<span class="toc-pips">'+(st==='done'?'<span class="pip-done" title="Mastered / Completed">✓</span>':(coreCnt?'<span class="pip-core" title="'+coreCnt+' core page(s)"></span>':''))+(sbCnt?'<span class="pip-sb" title="'+sbCnt+' Side-Board / On-the-spot slide(s)">✦'+sbCnt+'</span>':'')+'</span>'
-      :'';
+    const n=k+1,st=n===cur?'cur':'',first=lec.pages.findIndex(p=>(p.part||1)===n);
     const grp=(x.group||'').trim();
     if(grp&&grp!==lastGrp){lastGrp=grp;partsHtml+='<li class="pgrp">'+renderInlineMath(grp)+'</li>'}
-    const badge=x.code||String(n);
-    partsHtml+='<li class="'+st+'"><button data-go="'+first+'"'+(first<0?' disabled':'')+'><span class="n" style="width:auto;min-width:26px;padding:0 5px;border-radius:99px;font-size:11.5px">'+esc(badge)+'</span><span><b>'+renderInlineMath(x.title)+pips+'</b><small>'+renderInlineMath(x.summary)+'</small></span></button></li>';
+    const label=x.code||String(n);
+    const description=x.summary?` title="${esc(latexToUnicode(x.summary))}"`:'';
+    partsHtml+=`<li class="${st}"><button data-go="${first}"${description}${first<0?' disabled':''}${n===cur?' aria-current="step"':''}><span class="n">${esc(label)}</span><span>${renderInlineMath(x.title)}</span></button></li>`;
   });
   $('#parts').innerHTML=partsHtml;
   typeset($('#parts'));
 }
 $('#parts').onclick=e=>{const b=e.target.closest('[data-go]');if(!b||b.disabled)return;const p=P[+b.dataset.go];if(p)p.pw.scrollIntoView({behavior:'smooth',block:'start'});$('#toc').classList.remove('open')};
-let LIB=[];
+let LIB=[],libraryReady=false;
 let showDoneLecs=false;
 try{showDoneLecs=localStorage.getItem('lecpad:showDone')==='1'}catch(e){}
 if($('#showDoneChk'))$('#showDoneChk').checked=showDoneLecs;
@@ -335,26 +317,26 @@ async function toggleLecDone(id){
   await store.putLec(full).catch(saveErr);
   if(lec&&lec.id===id){
     lec.done=full.done;
-    if($('#tocDoneBtn'))$('#tocDoneBtn').textContent=lec.done?'↺ Reopen Lecture (Completed)':'✓ Mark Completed';
+    if($('#tocDoneBtn'))$('#tocDoneBtn').textContent=lec.done?'Reopen lecture':'Mark complete';
   }
   status(full.done?'Marked "'+clip(latexToUnicode(full.title),40)+'" as completed!':'Reopened "'+clip(latexToUnicode(full.title),40)+'"',false);
   if(document.body.classList.contains('home'))renderLib();
 }
 async function renderLib(){
   await store.ready;
-  let list=[];try{list=await store.list()}catch(e){}
+  let list=[];try{list=await store.list()}catch(e){status('Could not load lectures.',false);return}
   if(!document.body.classList.contains('home'))return;
-  LIB=list;
-  $('#libNote').innerHTML=store.db?'':'<p class="mut">Lectures are stored in this browser.</p>';
-  const activeCnt=list.filter(x=>!x.done).length,doneCnt=list.length-activeCnt;
-  $('#libCount').textContent=activeCnt?'· '+activeCnt:(list.length?'· 0':'');
-  if($('#doneCnt'))$('#doneCnt').textContent=doneCnt;
-  $('#libQ').hidden=list.length<=4;
-  drawLib();
+  LIB=list;libraryReady=true;
+  const completed=list.filter(x=>x.done).length;
+  $('#doneCnt').textContent=completed;
+  $('#showDoneChk').closest('label').hidden=!completed;
+  $('#lectureView').hidden=!list.length;
+  drawLib(); refreshDesk();
 }
 function branchLecture(l){
   if(!l)return;
   if(!document.body.classList.contains('home'))goHome();
+  clearRefs();
   const vg=l.versionGroup||l.roadmapNodeId||l.studioSlug||l.id;
   const siblings=(LIB||[]).filter(x=>(x.versionGroup||x.roadmapNodeId||x.studioSlug||x.id)===vg);
   const nextV=siblings.reduce((m,x)=>Math.max(m,+(x.versionNumber||1)),1)+1;
@@ -366,32 +348,30 @@ function branchLecture(l){
   $('#linkedNodeId').value=l.roadmapNodeId||'';
   $('#resModeChk').checked=!!l.researchMode;
   $('#verNote').value='';
-  $('#verNote').placeholder='e.g., v'+nextV+' — New angle, tighter pacing, or different examples';
-  $('#formHeading').textContent='🔀 New Version (v'+nextV+') of "'+clip(latexToUnicode(l.title),38)+'"';
+  $('#verNote').placeholder='What should change in this version?';
+  $('#formHeading').textContent='New version of '+clip(latexToUnicode(l.title),38);
   durHint();
-  $('#verNote').scrollIntoView({behavior:'smooth',block:'center'});
+  showPage('compose');$('#advanced').open=true;
+  $('#verNote').scrollIntoView({block:'center'});
   $('#verNote').focus();
-  status('Ready to compose v'+nextV+' — existing version stays 100% intact!',false);
+
 }
 function findRoadmapNodeForLec(l){
   if(!l||!ROADMAP||!Array.isArray(ROADMAP.nodes))return null;
   return ROADMAP.nodes.find(n=>(l.roadmapNodeId&&n.id===l.roadmapNodeId)||(l.studioSlug&&n.linkedStudioSlug===l.studioSlug)||(Array.isArray(n.linkedLectures)&&n.linkedLectures.some(w=>w.id===l.id)))||null;
 }
-function renderLecCard(l){
-  const pg=Array.isArray(l.pages)?l.pages:[],qLen=Array.isArray(l.prebuiltQueue)?l.prebuiltQueue.length:0,np=(l.outline&&l.outline.parts||[]).length,at=pg.reduce((m,p)=>Math.max(m,p.part||1),0),pc=l.done?100:np?Math.round(100*Math.max(0,at-1)/np+100/np*.5):0;
-  const vNum=+(l.versionNumber||1),vBadge='<span class="ver-pill">v'+vNum+(l.versionNote?' · '+esc(clip(l.versionNote,28)):'')+'</span>';
-  const rmNode=findRoadmapNodeForLec(l);
-  const rmId=(rmNode&&rmNode.id)||l.roadmapNodeId||'';
-  const rmBadge=rmId?'<span class="ver-pill" style="background:rgba(91,127,38,.22);color:var(--accT);border-color:var(--acc)" title="'+(rmNode?esc('Roadmap '+rmNode.id+': '+latexToUnicode(rmNode.title)):'Linked to roadmap.md')+'">🗺️ '+esc(rmId)+'</span>':'';
-  return '<div class="li"><div><b>'+renderInlineMath(l.title)+vBadge+rmBadge+(l.studioSlug?'<span class="st-badge">🎓 Synced Studio</span>':'')+(l.blankMode?'<span class="st-badge">📝 Blank Lecture</span>':'')+(l.researchMode?'<span class="st-badge">🔬 Research Pad</span>':'')+(l.done?'<span class="ver-pill">✓ Completed</span>':'')+'</b><div class="meta">'+pg.length+' pages'+(qLen?' (+'+qLen+' pre-built slides queued)':'')+' · Section '+at+' of '+np+(l.minutes?' · '+esc(durTxt(l.minutes)):'')+(l.done?' · Completed':'')+' · '+esc(new Date(l.updated||0).toLocaleDateString('en-GB'))+'</div></div><div class="pbar" aria-hidden="true"><i style="width:'+pc+'%"></i></div><div class="acts"><button class="btn" data-open="'+esc(l.id)+'">'+(l.done?'Open':'Resume')+'</button><button class="btn sec" data-done="'+esc(l.id)+'" title="'+(l.done?'Move back to active lectures':'Mark completed and hide from active list')+'">'+(l.done?'↺ Reopen':'✓ Complete')+'</button><button class="btn sec" data-branch="'+esc(l.id)+'" title="Re-generate with new guidelines while keeping this version">🔀 New Version</button><button class="delb" data-del="'+esc(l.id)+'" data-t="'+esc(latexToUnicode(l.title))+'" data-n="'+pg.length+'" aria-label="Delete '+esc(latexToUnicode(l.title))+'">Delete…</button></div></div>';
-}
+function renderLecCard(l){return itemRow(l,false)}
 function drawLib(){
+  renderLectureRows();
+  paintCovers($('#lib'));
+}
+function renderLectureRows(){
   const box=$('#lib'),q=$('#libQ').value.trim().toLowerCase();
-  if(!LIB.length){box.innerHTML='<p class="mut lib-empty">No lectures yet — start one on the left or launch from the Roadmap tab.</p>';return}
+  if(!LIB.length){box.innerHTML=emptyView('notebook-text','No lectures yet','Start with a topic or open a sample on Home.');return}
   const vis=showDoneLecs?LIB:LIB.filter(l=>!l.done);
   const list=q?vis.filter(l=>(String(l.title||'')+' '+String(l.topic||'')+' '+String(l.versionNote||'')).toLowerCase().includes(q)):vis;
   if(!list.length){
-    box.innerHTML=vis.length?'<p class="mut lib-empty">No matching lectures.</p>':'<p class="mut lib-empty">All lectures are marked completed! Tick "Show completed" above to view them.</p>';
+    box.innerHTML=vis.length?'<p class="mut lib-empty">No matching lectures.</p>':'<p class="mut lib-empty">All lectures completed.</p>';
     return;
   }
   // Group lectures that share a versionGroup so v1/v2/v3 appear cleanly together
@@ -405,7 +385,7 @@ function drawLib(){
     arr.sort((a,b)=>(b.versionNumber||1)-(a.versionNumber||1)||(b.updated||0)-(a.updated||0));
     if(arr.length===1)return renderLecCard(arr[0]);
     const headTitle=arr[arr.length-1].title||arr[0].title;
-    return '<div class="ver-grp"><div class="ver-grp-h"><span>📚 '+renderInlineMath(headTitle)+'</span><span class="ver-pill">'+arr.length+' versions</span></div>'+arr.map(renderLecCard).join('')+'</div>';
+    return '<div class="ver-grp"><div class="ver-grp-h"><span>'+renderInlineMath(headTitle)+'</span><span class="ver-pill">'+arr.length+' versions</span></div>'+arr.map(renderLecCard).join('')+'</div>';
   }).join('');
   typeset(box);
 }
@@ -434,12 +414,12 @@ async function startBlankLecture(){
   const dt=new Date().toLocaleDateString('en-GB');
   lec={
     id:uid(),kind:'lec',blankMode:true,
-    title:'Blank Lecture · '+dt,topic:'Interactive Q&A Blank Lecture',
+    title:'Notes · '+dt,topic:'Interactive Q&A Blank Lecture',
     usePedMem,researchMode:false,lang,mBuild,mTeach,mChat,effort,
     conventions:'',runningExample:'',rosetta:null,refNotes:'',refText:'',refNames:[],bg:'',topics:'',
-    minutes:60,outline:{parts:[{group:'Blank Lecture',code:'1',title:'1. Ready for your first question',summary:'Ask anything in Side Chat to generate slides on the spot.'}]},
+    minutes:60,outline:{parts:[{group:'',code:'1',title:'Notes',summary:''}]},
     pages:[{
-      md:'# Blank Lecture\n\nAsk any question in the **Live Chat** on the right — every answer gives you both a conversational explanation *and* generates a clean monograph slide right here on the spot.\n\n:::note Saving & Naming\nWhen you finish, click **✨ Rename / Auto-Name** in the left sidebar to either type your own title or let the AI generate an accurate title from the slides you created. Everything is saved automatically to disk.\n:::',
+      md:'# Notes',
       fb:'',rt:'',part:1,isWelcome:true
     }],
     chat:[],done:false,created:Date.now(),updated:Date.now()
@@ -448,20 +428,20 @@ async function startBlankLecture(){
   openUI();
   toggleChat(true);
   setTimeout(()=>{if($('#cq'))$('#cq').focus()},120);
-  status('Blank Lecture ready! Ask your first question in Side Chat to generate Slide 1.',false);
+
 }
 if($('#blankLecBtn'))$('#blankLecBtn').onclick=startBlankLecture;
 
 function openRenameLectureModal(L){
-  const h=$('#rosTitle'),b=$('#rosBody'),m=$('#rosMdl');
+  const h=$('#rosH'),b=$('#rosBody'),m=$('#rosDlg');
   if(!h||!b||!m||!L)return;
-  h.textContent='✨ Name & Save Lecture';
+  h.textContent='Rename lecture';
   b.innerHTML='<div style="display:grid;gap:12px">'
-    +'<label style="display:grid;gap:6px"><span style="font:600 13px var(--mono);color:var(--mut)">Lecture Title</span>'
+    +'<label style="display:grid;gap:6px"><span style="font:600 13px var(--mono);color:var(--mut)">Title</span>'
     +'<input type="text" id="renLecIn" value="'+esc(L.title||'')+'" maxlength="140" style="width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:4px;background:var(--well);color:var(--ink);font:600 14px Inter,sans-serif"></label>'
     +'<div style="display:flex;gap:8px;flex-wrap:wrap">'
-    +'<button type="button" class="btn pri" id="renSaveBtn" style="height:36px">💾 Save Title</button>'
-    +'<button type="button" class="btn" id="renAutoBtn" style="height:36px;border-color:var(--gold);color:var(--gold)">✨ Auto-Generate Name from Slides</button>'
+    +'<button type="button" class="btn pri" id="renSaveBtn" style="height:36px">Save</button>'
+    +'<button type="button" class="btn" id="renAutoBtn" style="height:36px">Suggest title</button>'
     +'</div><div id="renMsg" style="font:12px var(--mono);color:var(--mut)"></div></div>';
   m.hidden=false;
   const inp=$('#renLecIn');if(inp){inp.focus();inp.select()}
@@ -470,7 +450,7 @@ function openRenameLectureModal(L){
     if(!t)return;
     L.title=clip(t,140);L.topic=clip(t,300);L.updated=Date.now();
     await store.putLec(L).catch(saveErr);
-    if(lec&&lec.id===L.id){$('#tocTitle').textContent=latexToUnicode(L.title);if(typeof updateArazBar==='function')updateArazBar()}
+    if(lec&&lec.id===L.id){$('#tocTitle').textContent=latexToUnicode(L.title);}
     if(document.body.classList.contains('home'))renderLib();
     status('Saved lecture title: "'+latexToUnicode(L.title)+'"',false);
     m.hidden=true;
@@ -481,7 +461,7 @@ function openRenameLectureModal(L){
     const msg=$('#renMsg');if(msg)msg.textContent='Generating title from your slides & questions…';
     const slideTitles=(L.pages||[]).filter(p=>!p.isWelcome).map((pg,k)=>(k+1)+'. '+((pg.md.match(/^#{1,3}\s+(.+)$/m)||[])[1]||clip(pg.md,120))).join('\n');
     const qs=(L.chat||[]).filter(x=>x.role==='user').map(x=>'- '+clip(x.content,140)).slice(0,12).join('\n');
-    if(!slideTitles&&!qs){if(msg)msg.textContent='Ask at least one question first so I know what the lecture is about!';return}
+    if(!slideTitles&&!qs){if(msg)msg.textContent='Add a page or question first.';return}
     try{
       const prompt='Generate ONE concise, crisp academic lecture title (4 to 9 words, plain text, no quotes, no LaTeX) summarizing this Q&A lecture:\n\nSLIDES:\n'+(slideTitles||'(none)')+'\n\nQUESTIONS:\n'+(qs||'(none)');
       const r=await ask(prompt,{...modelOpts($('#chatModel').value||quickModelId,'low'),cache:false});
@@ -528,7 +508,7 @@ const HELP=[
   ['[data-tool=eraser]','Eraser: drag over stroke or click text box',['E']],
   ['[data-tool=text]','Text box: click page & type',['T']],
   ['[data-tool=sel]','Snip region & ask about it in Side Chat',['S']],
-  ['[data-c]','Ink color (blue, red, green, black)',[]],
+  ['[data-c]','Ink color',[]],
   ['#clearBtn','Clear all ink & text boxes on current page (undoable)',[]],
   ['#fingerBtn','Touchscreen toggle: finger draws vs. scrolls',[]]]],
  ['Text Boxes',[
@@ -551,14 +531,14 @@ const HELP=[
   ['','Jump to page number',['0-9',':']],
   ['#tocBtn','Outline sidebar: jump to parts, collapse chapters, drag edge to resize',[]]]],
  ['Lecture Controls',[
-  ['#sendBtn','Submit page: "Reply & Advance" or "Unpack on Side-Board"',['Ctrl+Enter']],
+  ['#sendBtn','Continue or add a clarification page',['Ctrl+Enter']],
   ['#pdfBtn','Export lecture with your ink to PDF',[]],
   ['#homeBtn','Return to Home, Roadmap & Library',[]],
   ['#testBtn2','Test AI connection',[]],
   ['#helpBtn','Show this help dialog',['?']]]]];
 function renderHelp(){
   const ic=sel=>{if(!sel)return'<span class="ic"></span>';const el=document.querySelector(sel);if(!el)return'<span class="ic"></span>';
-    if(sel==='[data-c]')return'<span class="ic"><i style="background:#1f5fd1"></i></span>';const sv=el.querySelector('svg');const tx=el.textContent.trim();return'<span class="ic">'+(sv?sv.outerHTML:tx.length<=4?'<b style="font-size:12px">'+esc(tx)+'</b>':'')+'</span>'};
+    if(sel==='[data-c]')return'<span class="ic"><i style="background:var(--acc)"></i></span>';const sv=el.querySelector('svg');const tx=el.textContent.trim();return'<span class="ic">'+(sv?sv.outerHTML:tx.length<=4?'<b style="font-size:12px">'+esc(tx)+'</b>':'')+'</span>'};
   $('#helpBody').innerHTML=HELP.map(([h,rows])=>'<section class="hp-sec"><h4>'+esc(h)+'</h4>'+rows.map(([s,t,k])=>'<div class="hp-row">'+ic(s)+'<span class="tx">'+esc(t)+'</span><span class="ks">'+k.map(x=>'<kbd>'+esc(x)+'</kbd>').join('')+'</span></div>').join('')+'</section>').join('')+
     '<p class="hp-note">Single-key shortcuts work regardless of keyboard layout whenever you are not typing in an input or text box.</p>';
 }
@@ -669,17 +649,30 @@ let tocHidden=false;try{tocHidden=localStorage.getItem('lecpad:tocHidden')==='1'
 document.body.classList.toggle('toc-hidden',tocHidden);
 renderBooks();
 $('#tocBtn').onclick=()=>{
-  if(window.matchMedia('(max-width:900px)').matches){$('#toc').classList.toggle('open');return}
+  if(window.matchMedia('(max-width:900px)').matches){toggleChat(false);$('#toc').classList.toggle('open');return}
   tocHidden=!tocHidden;document.body.classList.toggle('toc-hidden',tocHidden);try{localStorage.setItem('lecpad:tocHidden',tocHidden?'1':'0')}catch(e){}relayout();
 };
-function setTool(t){tool=t;document.body.classList.toggle('t-hand',t==='hand');document.body.classList.toggle('t-draw',t==='pen'||t==='hl');document.body.classList.toggle('t-sel',t==='sel');if(t!=='sel')prevTool=t;document.querySelectorAll('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===t));document.body.classList.toggle('t-eraser',t==='eraser');document.body.classList.toggle('t-text',t==='text')}
+function setTool(t){
+  const changeLayout=phoneReader.matches&&zoom==='fit'&&lec&&!isBook()&&((tool==='hand')!==(t==='hand'));
+  const anchor=changeLayout&&P[visiblePage()]?.pw;
+  const offset=anchor?(viewer.scrollTop-anchor.offsetTop)/anchor.offsetHeight:0;
+  tool=t;
+  for(const name of ['hand','sel','eraser','text'])document.body.classList.toggle('t-'+name,t===name);
+  document.body.classList.toggle('t-draw',t==='pen'||t==='hl');
+  if(t!=='sel')prevTool=t;
+  document.querySelectorAll('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===t));
+  if(changeLayout){
+    relayout();
+    if(anchor)viewer.scrollTop=anchor.offsetTop+offset*anchor.offsetHeight;
+  }
+}
 setTool('hand');
 if($('#barMoreBtn')&&$('#barMorePop')){
   $('#barMoreBtn').onclick=e=>{e.stopPropagation();$('#barMorePop').hidden=!$('#barMorePop').hidden};
   document.addEventListener('click',e=>{if(!e.target.closest('.bar-more-wrap'))$('#barMorePop').hidden=true});
 }
 document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>setTool(b.dataset.tool));
-document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{color=b.dataset.c;document.querySelectorAll('[data-c]').forEach(x=>x.setAttribute('aria-pressed',x===b));if(tool!=='pen')setTool('pen')});
+document.querySelectorAll('.ink-sws [data-c]').forEach(b=>b.onclick=()=>{color=b.dataset.c;document.querySelectorAll('.ink-sws [data-c]').forEach(x=>x.setAttribute('aria-pressed',x===b));if(tool!=='pen')setTool('pen')});
 $('#undoBtn').onclick=undo;$('#redoBtn').onclick=redo;$('#treeBtn').onclick=()=>toggleTree();$('#utX').onclick=()=>toggleTree(false);
 $('#utBody').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(!b)return;const n=allNodes().find(x=>x.id===+b.dataset.n);gotoNode(n)});$('#clearBtn').onclick=clearPage;
 /* hand tool: drag anywhere on the document to scroll */
@@ -689,6 +682,7 @@ let spaceDown=false;
    if(!lec||(tool!=='hand'&&!spaceDown))return;
    if(e.pointerType==='mouse'&&e.button!==0)return;
    if(e.target.closest('#home'))return;
+   if(e.pointerType==='touch'&&e.target.closest('.pw.reading'))return;
    // Let native typing, text selection, collapsible proofs/hints, and buttons work naturally in Pan/Scroll mode!
    if(!spaceDown&&e.target.closest('textarea.ans-in,.tbox,summary,button,a,input,select'))return;
    e.preventDefault();e.stopPropagation();blurText();
@@ -702,9 +696,27 @@ document.addEventListener('keyup',e=>{if(e.code==='Space'&&spaceDown){e.preventD
 window.addEventListener('blur',()=>{spaceDown=false;document.body.classList.remove('space-pan','panning')});
 if(navigator.maxTouchPoints>0||window.matchMedia('(pointer: coarse)').matches)$('#fingerBtn').hidden=false;
 $('#fingerBtn').onclick=e=>{finger=!finger;e.currentTarget.setAttribute('aria-pressed',finger)};
-$('#zIn').onclick=()=>{zoom=Math.min(2.5,Math.round((scale+.1)*10)/10);relayout()};
-$('#zOut').onclick=()=>{zoom=Math.max(.3,Math.round((scale-.1)*10)/10);relayout()};
-$('#zl').onclick=()=>{zoom='fit';relayout()};
+let readingSize=16;
+function adjustZoom(step){
+  const anchor=P[visiblePage()]?.pw;
+  if(anchor?.classList.contains('reading')){
+    const offset=(viewer.scrollTop-anchor.offsetTop)/anchor.offsetHeight;
+    readingSize=Math.max(14,Math.min(24,readingSize+step));
+    docEl.style.setProperty('--reading-size',readingSize+'px');
+    viewer.scrollTop=anchor.offsetTop+offset*anchor.offsetHeight;
+  }else{
+    zoom=Math.max(.3,Math.min(2.5,Math.round(scale*10+step)/10));
+    relayout();
+  }
+}
+$('#zIn').onclick=()=>adjustZoom(1);
+$('#zOut').onclick=()=>adjustZoom(-1);
+$('#zl').onclick=()=>{
+  readingSize=16;
+  docEl.style.removeProperty('--reading-size');
+  zoom='fit';
+  relayout();
+};
 let prefGradeInk=false;
 try{prefGradeInk=localStorage.getItem('lecpad:gradeInk')==='1'}catch(e){}
 if($('#gradeInkChk')){
@@ -717,8 +729,8 @@ $('#sendBtn').onclick=()=>{
   const n=lec.pages.length,hasCurInk=!!(P[n-1]&&P[n-1].strokes.length);
   if($('#gradeInkChk'))$('#gradeInkChk').checked=prefGradeInk;
   $('#popInfo').textContent=pf&&pf.lec===lec.id&&pf.done&&!pf.err
-    ?'⚡ Page '+(n+1)+' is pre-fetched and ready!'+(hasCurInk?' (Check below to grade your handwriting.)':'')
-    :(hasCurInk?'Page '+n+' has ink annotations (optional grading below).':'Page '+n+' is blank — advancing will skip handwriting reply.');
+    ?'Page '+(n+1)+' is ready.'
+    :hasCurInk?'You can include your handwriting from page '+n+'.':'Continue from page '+n+'.';
   $('#aheadChk').checked=lec.ahead!==false;pop.hidden=false;$('#note').focus();warmUp();
 };
 $('#goNext').onclick=()=>send('next');
@@ -801,10 +813,10 @@ document.addEventListener('pointerdown',e=>{const pop=$('#pop');if(!pop.hidden&&
 /* ---------- Rosetta Stone, Retrospective, Profile & Roadmap Hyperlecture ---------- */
 function openRosetta(){
   if(!lec)return;
-  const body=$('#rosBody');
+  $('#rosH').textContent='Course conventions';const body=$('#rosBody');
   let h='';
   if(lec.rosettaImgUrl){
-    h+='<div style="display:grid;gap:8px"><div style="display:flex;justify-content:space-between;align-items:center"><b>Studio Rosetta Stone Sheet (<code>rosetta_stone.pdf</code>):</b>'+(lec.rosettaPdfUrl?'<a href="'+esc(lec.rosettaPdfUrl)+'" target="_blank" rel="noopener" class="btn" style="height:34px;line-height:32px;text-decoration:none;font-size:13px">Open Full PDF ↗</a>':'')+'</div><img src="'+esc(lec.rosettaImgUrl)+'" alt="Rosetta Stone" style="width:100%;height:auto;border-radius:10px;border:1px solid var(--line);background:#fff"></div>';
+    h+='<div style="display:grid;gap:8px"><div style="display:flex;justify-content:space-between;align-items:center"><b>Studio Rosetta Stone Sheet (<code>rosetta_stone.pdf</code>):</b>'+(lec.rosettaPdfUrl?'<a href="'+esc(lec.rosettaPdfUrl)+'" target="_blank" rel="noopener" class="btn" style="height:34px;line-height:32px;text-decoration:none;font-size:13px">Open full PDF</a>':'')+'</div><img src="'+esc(lec.rosettaImgUrl)+'" alt="Rosetta Stone" style="width:100%;height:auto;border-radius:10px;border:1px solid var(--line);background:#fff"></div>';
   }
   if(lec.runningExample||lec.conventions){
     h+='<div class="ros-meta">';
@@ -841,11 +853,11 @@ $('#revealAllBtn').onclick=()=>{
 
 $('#resyncBtn').onclick=async()=>{
   if(!LOCAL_AGY){status('Folder sync requires running locally via ./start_lecture_pad.sh.',false);return}
-  status('Refreshing studios, roadmap.md, and ~/Documents…',true);
+  status('Refreshing study materials…',true);
   try{
-    const r=await fetch('/api/studios/resync',{method:'POST'}).then(x=>x.json());
+    const r=await fetch('/api/studios/resync',{method:'POST'});if(!r.ok)throw Error('Refresh failed');
     await renderRoadmap();await renderLib();await renderBooks();
-    status('Synced '+r.count+' Lecture Studios + roadmap.md + ~/Documents (read-only).',false);
+    status('Study materials refreshed.',false);
   }catch(e){status('Sync error: '+errMsg(e),false)}
 };
 
@@ -920,13 +932,16 @@ async function handleProfileFile(f){
     status('Imported & activated profile "'+PED_PROFILE_NAME+'"!',false);
   }catch(e){status('Could not import profile: '+errMsg(e),false)}
 }
-$('#profFileIn').onchange=e=>{const f=e.target.files&&e.target.files[0];e.target.value='';handleProfileFile(f)};
+
 $('#profFileIn2').onchange=e=>{const f=e.target.files&&e.target.files[0];e.target.value='';handleProfileFile(f)};
 $('#profEditBtn').onclick=()=>{
   $('#profNameIn').value=PED_PROFILE_NAME;
   $('#profTxt').value=PED_PROFILE;
   $('#profDlg').hidden=false;
-  setTimeout(()=>$('#profTxt').focus(),40);
+  const editor=$('#profTxt');
+  editor.setSelectionRange(0,0);
+  editor.scrollTop=0;
+  editor.focus({preventScroll:true});
 };
 $('#profX').onclick=()=>{$('#profDlg').hidden=true};
 $('#profCancelBtn').onclick=()=>{$('#profDlg').hidden=true};
@@ -977,81 +992,85 @@ async function renderRoadmap(){
     listEl.innerHTML='<p class="mut lib-empty">Could not load roadmap.md.</p>';
     return;
   }
-  if(!ROADMAP||!ROADMAP.ok||!Array.isArray(ROADMAP.nodes)){
-    listEl.innerHTML='<p class="mut lib-empty">No roadmap nodes found.</p>';
+  if(!ROADMAP||!ROADMAP.ok||!Array.isArray(ROADMAP.nodes)||!ROADMAP.nodes.length){
+    frontEl.replaceChildren();listEl.innerHTML=emptyView('route','Connect a study roadmap','Choose a Markdown file in Settings to track topics and create lectures.');
     return;
   }
   const nodes=ROADMAP.nodes;
-  $('#roadCount').textContent='· '+nodes.length;
   const fr=ROADMAP.frontier||{};
-  frontEl.innerHTML='<div class="rm-front"><small>Study Roadmap · Active Frontier</small><b>'+esc(fr.activeProject||'Active Study & Research Roadmap')+'</b>'+
-    (fr.activeItem?'<div style="font-size:13px;color:rgba(238,242,251,.85)">🎯 Current Focus: <b>'+esc(fr.activeItem)+'</b></div>':'')+
-    '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px"><button type="button" class="rm-sync" id="rmCenterBtn" style="background:rgba(10,14,9,.45);border-color:rgba(201,165,78,.5);color:#f5d580">🎯 Center on Frontier</button><button type="button" class="rm-sync" id="rmSyncBtn" '+(ROADMAP.hasPendingSync?'':'hidden')+'>💾 Sync Checkbox Updates to roadmap.md</button></div></div>';
+  frontEl.innerHTML='<div class="road-intro"><div><b>'+esc(fr.activeProject||'Study plan')+'</b><div>'+esc(fr.activeItem||'')+'</div></div><button class="action" id="rmCenterBtn">Current topic</button><button class="action" id="rmSyncBtn" '+(ROADMAP.hasPendingSync?'':'hidden')+'>Save progress</button></div>';
   const syncB=$('#rmSyncBtn');
   if(syncB)syncB.onclick=syncRoadmapToDisk;
   const cenB=$('#rmCenterBtn');
-  if(cenB)cenB.onclick=()=>centerRoadmapOnActive(true);
+  if(cenB)cenB.onclick=()=>centerRoadmapOnActive();
 
   const renderNode=n=>{
-    const pillLbl=n.status==='done'?'🟢 Mastered':n.status==='active'?'🟡 Active':n.status==='research'?'🔬 Open Thesis Goal':'⚪ Queued';
+    const pillLbl=n.status==='done'?'Mastered':n.status==='active'?'Active':n.status==='research'?'Research':'Queued';
     const chksHtml=(n.checks||[]).map(c=>
       '<label class="rm-chk"><input type="checkbox" data-rmchk="'+esc(c.key)+'" '+(c.done?'checked':'')+'>'+
       (c.level?'<span class="lv">'+esc(c.level)+'</span>':'')+
       '<span>'+renderInlineMath(c.text)+'</span></label>'
     ).join('');
-    const skipsHtml=(n.skips&&n.skips.length)?'<div class="rm-skip">⚠️ <b>Skip for now:</b> '+renderInlineMath(n.skips.join(' · '))+'</div>':'';
-    const litHtml=n.literatureNotes?'<details style="font-size:12.5px;color:rgba(238,242,251,.75)"><summary style="cursor:pointer;font-weight:600">📚 Focused Literature & Page Offsets ('+(n.refs?n.refs.length:0)+' PDFs)</summary><div class="rm-lit" style="margin-top:6px">'+renderInlineMath(n.literatureNotes)+'</div></details>':'';
+    const skipsHtml=(n.skips&&n.skips.length)?'<div class="rm-skip"><b>Skip for now:</b> '+renderInlineMath(n.skips.join(' · '))+'</div>':'';
+    const litHtml=n.literatureNotes?'<details style="font-size:12.5px;color:rgba(238,242,251,.75)"><summary style="cursor:pointer;font-weight:600">Sources ('+(n.refs?n.refs.length:0)+' PDFs)</summary><div class="rm-lit" style="margin-top:6px">'+renderInlineMath(n.literatureNotes)+'</div></details>':'';
     const acts=[];
     if(n.linkedStudioSlug){
-      acts.push('<button type="button" class="btn" data-rmopen="'+esc(n.linkedStudioSlug)+'">▶ Open Studio</button>');
-      if(n.studioLinks&&n.studioLinks.boardPdfUrl)acts.push('<a href="'+esc(n.studioLinks.boardPdfUrl)+'" target="_blank" rel="noopener" class="btn sec" style="display:inline-flex;align-items:center;text-decoration:none;background:rgba(91,141,255,.16);color:#e6eeff;border:1px solid rgba(141,177,255,.3)">📄 Slides PDF</a>');
-      if(n.studioLinks&&n.studioLinks.rosettaPdfUrl)acts.push('<a href="'+esc(n.studioLinks.rosettaPdfUrl)+'" target="_blank" rel="noopener" class="btn sec" style="display:inline-flex;align-items:center;text-decoration:none;background:rgba(16,185,129,.18);color:#d1fae5;border:1px solid rgba(110,231,183,.35)">🗿 Rosetta PDF</a>');
-      acts.push('<button type="button" class="btn sec" style="background:rgba(91,141,255,.2);color:#e6eeff;border:1px solid rgba(141,177,255,.35)" data-rmspawn="'+esc(n.id)+'" title="Populate Composer with sliced PDFs from this node">🚀 Re-Compose</button>');
+      acts.push('<button type="button" class="btn" data-rmopen="'+esc(n.linkedStudioSlug)+'">Open Studio</button>');
+      if(n.studioLinks&&n.studioLinks.boardPdfUrl)acts.push('<a href="'+esc(n.studioLinks.boardPdfUrl)+'" target="_blank" rel="noopener" class="btn sec" style="display:inline-flex;align-items:center;text-decoration:none;background:rgba(91,141,255,.16);color:#e6eeff;border:1px solid rgba(141,177,255,.3)">Slides PDF</a>');
+      if(n.studioLinks&&n.studioLinks.rosettaPdfUrl)acts.push('<a href="'+esc(n.studioLinks.rosettaPdfUrl)+'" target="_blank" rel="noopener" class="btn sec" style="display:inline-flex;align-items:center;text-decoration:none;background:rgba(16,185,129,.18);color:#d1fae5;border:1px solid rgba(110,231,183,.35)">Rosetta PDF</a>');
+      acts.push('<button type="button" class="btn sec" style="background:rgba(91,141,255,.2);color:#e6eeff;border:1px solid rgba(141,177,255,.35)" data-rmspawn="'+esc(n.id)+'" title="Populate Composer with sliced PDFs from this node">Re-Compose</button>');
     }
     for(const wl of(n.linkedLectures||[])){
       const vt=wl.versionNumber>1?'v'+wl.versionNumber+(wl.versionNote?' · '+wl.versionNote:''):clip(wl.title,30);
-      acts.push('<button type="button" class="btn" data-rmopen="'+esc(wl.id)+'">'+(wl.researchMode?'🔬 ':'▶ ')+esc(vt)+' ('+wl.pages+'p)</button>');
+      acts.push('<button type="button" class="btn" data-rmopen="'+esc(wl.id)+'">'+(wl.researchMode?'':'')+esc(vt)+' ('+wl.pages+'p)</button>');
     }
     if(!n.linkedStudioSlug){
       if(n.phase==='B'){
-        acts.push('<button type="button" class="btn" style="background:#ede9fe;color:#3b0764" data-rmspawn="'+esc(n.id)+'" data-res="1">🔬 Launch Research Pad</button>');
+        acts.push('<button type="button" class="btn" style="background:#ede9fe;color:#3b0764" data-rmspawn="'+esc(n.id)+'" data-res="1">Start research</button>');
       }else{
-        acts.push('<button type="button" class="btn" data-rmspawn="'+esc(n.id)+'">🚀 Compose Lecture (Slice PDFs)</button>');
+        acts.push('<button type="button" class="btn" data-rmspawn="'+esc(n.id)+'">New lecture</button>');
       }
     }
     return '<div class="rm-card '+esc(n.status)+'">'+
       '<div class="rm-top"><div style="display:flex;gap:8px;align-items:baseline;flex-wrap:wrap"><span class="rm-id">'+esc(n.id)+'</span><b style="font-size:15.5px;color:#fff">'+renderInlineMath(n.title)+'</b></div><span class="rm-pill '+esc(n.status)+'">'+pillLbl+'</span></div>'+
-      (n.estimatedText?'<div class="meta" style="margin-top:-2px">⏱️ '+renderInlineMath(n.estimatedText)+'</div>':'')+
+      (n.estimatedText?'<div class="meta">'+renderInlineMath(n.estimatedText)+'</div>':'')+
       skipsHtml+litHtml+
       (chksHtml?'<div class="rm-chks">'+chksHtml+'</div>':'')+
       '<div class="acts" style="margin-top:2px">'+acts.join('')+'</div></div>';
   };
 
   const phaseA=nodes.filter(n=>n.phase==='A'),phaseB=nodes.filter(n=>n.phase==='B');
-  let out='';
-  if(phaseA.length)out+='<div class="rm-sec-h">Phase A · Preliminaries & Foundations (P1.1–P1.7)</div>'+phaseA.map(renderNode).join('');
-  if(phaseB.length)out+='<div class="rm-sec-h" style="margin-top:14px">Phase B · Open MSc Thesis Goals (G1.1–G1.6)</div>'+phaseB.map(renderNode).join('');
+  let out=nodes.filter(n=>!['A','B'].includes(n.phase)).map(renderNode).join('');
+  if(phaseA.length)out+='<div class="rm-sec-h">Foundations</div>'+phaseA.map(renderNode).join('');
+  if(phaseB.length)out+='<div class="rm-sec-h" style="margin-top:14px">Research</div>'+phaseB.map(renderNode).join('');
   if(Array.isArray(ROADMAP.paradigms)&&ROADMAP.paradigms.length){
-    out+='<details class="rm-card" style="margin-top:8px"><summary style="cursor:pointer;font-weight:700;color:#fff">🏛️ Foundational 3D/4D Paradigm Frameworks (Options A–D)</summary><div style="display:grid;gap:8px;margin-top:8px;font-size:13px;color:rgba(238,242,251,.84)">'+
+    out+='<details class="rm-card" style="margin-top:8px"><summary style="cursor:pointer;font-weight:700;color:#fff">Foundational 3D/4D Paradigm Frameworks (Options A–D)</summary><div style="display:grid;gap:8px;margin-top:8px;font-size:13px;color:rgba(238,242,251,.84)">'+
       ROADMAP.paradigms.map(p=>'<div><b>'+renderInlineMath(p.title)+'</b><div style="white-space:pre-wrap;opacity:.85">'+renderInlineMath(p.body)+'</div></div>').join('')+'</div></details>';
   }
   listEl.innerHTML=out;
   typeset(listEl);
   if(LIB&&LIB.length)drawLib();
-  requestAnimationFrame(()=>centerRoadmapOnActive(false));
+
 }
 
-function centerRoadmapOnActive(smooth){
+function centerRoadmapOnActive(){
   const listEl=$('#roadList');if(!listEl||$('#roadSec').hidden)return;
   const target=listEl.querySelector('.rm-card.active')||listEl.querySelector('.rm-card:not(.done)')||listEl.querySelector('.rm-card');
   if(!target)return;
-  const top=target.offsetTop - listEl.offsetTop - Math.max(0,(listEl.clientHeight - target.offsetHeight)/2);
-  listEl.scrollTo({top:Math.max(0,top),behavior:smooth?'smooth':'auto'});
+  target.scrollIntoView({block:'center',behavior:'smooth'});
 }
 
 async function toggleRoadmapCheck(key,checked){
   if(!LOCAL_AGY)return;
-  await fetch('/api/roadmap/check',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key,checked})});
+  try{
+    const r=await fetch('/api/roadmap/check',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key,checked})});
+    if(!r.ok)throw Error();
+  }catch{
+    document.querySelectorAll('[data-rmchk],[data-tocchk]').forEach(el=>{
+      if((el.dataset.rmchk||el.dataset.tocchk)===key)el.checked=!checked;
+    });
+    status('Could not save this milestone.',false);return;
+  }
   if(ROADMAP){
     ROADMAP.hasPendingSync=true;
     (ROADMAP.nodes||[]).forEach(n=>(n.checks||[]).forEach(c=>{if(c.key===key)c.done=checked}));
@@ -1064,7 +1083,8 @@ async function syncRoadmapToDisk(){
   if(!LOCAL_AGY)return;
   status('Syncing checkboxes to roadmap.md (with .bak backup)…',true);
   try{
-    const r=await fetch('/api/roadmap/sync-md',{method:'POST'}).then(x=>x.json());
+    const response=await fetch('/api/roadmap/sync-md',{method:'POST'});
+    const r=await response.json();if(!response.ok)throw Error(r.error||'Save failed');
     await renderRoadmap();
     renderTocRoadmap();
     status('Synced '+r.updatedLines+' checkbox change(s) to roadmap.md!',false);
@@ -1073,13 +1093,13 @@ async function syncRoadmapToDisk(){
 
 function renderTocRoadmap(){
   const box=$('#tocRoadBox');if(!box)return;
-  if(!lec||isBook()||!ROADMAP||!Array.isArray(ROADMAP.nodes)){box.hidden=true;return}
+  if(!lec||isBook()||!ROADMAP||!Array.isArray(ROADMAP.nodes)||!ROADMAP.nodes.length){box.hidden=true;return}
   const node=ROADMAP.nodes.find(n=>(lec.roadmapNodeId&&n.id===lec.roadmapNodeId)||(lec.studioSlug&&n.linkedStudioSlug===lec.studioSlug));
   if(!node||!node.checks||!node.checks.length){box.hidden=true;return}
   box.hidden=false;
-  box.innerHTML='<b>🗺️ Roadmap Checklist ('+esc(node.id)+')</b>'+
+  box.innerHTML='<b>Roadmap Checklist ('+esc(node.id)+')</b>'+
     node.checks.map(c=>'<label><input type="checkbox" data-tocchk="'+esc(c.key)+'" '+(c.done?'checked':'')+'><span>'+(c.level?'<b>['+esc(c.level)+']</b> ':'')+renderInlineMath(c.text)+'</span></label>').join('')+
-    '<button type="button" class="btn ghost" id="tocRmSync" '+(ROADMAP.hasPendingSync?'':'hidden')+' style="height:30px;font-size:12px;margin-top:2px">💾 Save to roadmap.md</button>';
+    '<button type="button" class="btn ghost" id="tocRmSync" '+(ROADMAP.hasPendingSync?'':'hidden')+' style="height:30px;font-size:12px;margin-top:2px">Save to roadmap.md</button>';
   box.querySelectorAll('[data-tocchk]').forEach(inp=>{
     inp.onchange=()=>toggleRoadmapCheck(inp.dataset.tocchk,inp.checked);
   });
@@ -1132,19 +1152,19 @@ function renderTocLiterature(){
   }
   if(!items.length){box.hidden=true;return}
   box.hidden=false;
-  box.innerHTML='<b>📚 Source Literature</b>'+items.map(it=>{
+  box.innerHTML='<b>Source Literature</b>'+items.map(it=>{
     if(it.book){
       const basePdfUrl=(it.book.docBook?'/api/docs-pdf/':'/api/store/book-pdf/')+encodeURIComponent(it.book.id);
       const pdfUrl=basePdfUrl+(it.startPg>1?'#page='+it.startPg:'');
       return '<div class="toc-lit-row">'+
         '<button type="button" class="toc-lit-btn" data-toclit="'+esc(it.book.id)+'" data-toclitpg="'+it.startPg+'" data-tocliturl="'+esc(basePdfUrl)+'" data-toclitlbl="'+esc(it.label)+'" title="Open side-by-side next to this lecture (p.'+it.startPg+')">'+
-          '<span class="ln">📖 '+esc(it.label)+'</span>'+
+          '<span class="ln">'+esc(it.label)+'</span>'+
           (it.rangeTxt?'<span class="lr">'+esc(it.rangeTxt)+' · split view</span>':'')+
         '</button>'+
-        '<a class="toc-lit-ext" href="'+esc(pdfUrl)+'" target="_blank" rel="noopener" title="Open PDF in new browser tab">↗</a>'+
+        '<a class="toc-lit-ext" href="'+esc(pdfUrl)+'" target="_blank" rel="noopener" aria-label="Open PDF in new tab" title="Open PDF in new tab">'+icon('arrow-up-right',16)+'</a>'+
       '</div>';
     }
-    return '<div class="toc-lit-row"><div class="toc-lit-btn" style="cursor:default;opacity:.8"><span class="ln">📄 '+esc(it.label)+'</span>'+(it.rangeTxt?'<span class="lr">'+esc(it.rangeTxt)+'</span>':'')+'</div></div>';
+    return '<div class="toc-lit-row"><div class="toc-lit-btn" style="cursor:default;opacity:.8"><span class="ln">'+esc(it.label)+'</span>'+(it.rangeTxt?'<span class="lr">'+esc(it.rangeTxt)+'</span>':'')+'</div></div>';
   }).join('');
   box.querySelectorAll('[data-toclit]').forEach(btn=>{
     btn.onclick=()=>{
@@ -1154,19 +1174,55 @@ function renderTocLiterature(){
   });
 }
 
-/* ---------- Side-by-Side Split PDF View (#6) ---------- */
+/* ---------- Read a library source alongside a lecture ---------- */
+function hasSourcePdf(book){
+  return book.diskPdf || /^\/api\/(?:studios|docs-pdf)\//.test(book.studioPdfUrl);
+}
+$('#splitPicker').onclick=()=>{
+  $('#barMorePop').hidden=true;
+  const books=BOOKS.filter(hasSourcePdf);
+  $('#rosH').textContent='Open PDF alongside';
+  $('#rosBody').innerHTML='<label class="pref-field"><input type="search" id="splitSearch" placeholder="Search PDFs" aria-label="Search PDFs"></label><div id="splitResults"></div>';
+  const input=$('#splitSearch'),results=$('#splitResults');
+  input.oninput=()=>{
+    const term=input.value.trim().toLowerCase();
+    const matches=books.filter(b=>[b.title,b.name,b.folderPath].some(x=>x&&x.toLowerCase().includes(term)));
+    results.innerHTML=matches.map(b=>itemRow(b,true,true,true)).join('')||'<p class="mut">No matching PDFs</p>';
+    paintCovers(results);
+  };
+  results.onclick=e=>{
+    const button=e.target.closest('[data-bopen]');
+    if(!button)return;
+    const book=books.find(b=>b.id===button.dataset.bopen);
+    if(!book)return;
+    $('#rosDlg').hidden=true;
+    const url=book.diskPdf?'/api/store/book-pdf/'+encodeURIComponent(book.id):book.studioPdfUrl;
+    openSplitPdf(url,book.title||book.name||'PDF',(book.lastPage||0)+1);
+    $('#spdfClose').focus();
+  };
+  input.oninput();
+  $('#rosDlg').hidden=false;
+  input.focus();
+};
 let splitPdfBaseUrl='';
-function openSplitPdf(baseUrl,title,page){
-  const pane=$('#splitPdf'),frame=$('#splitPdfFrame');if(!pane||!frame)return;
-  const pg=Math.max(1,+page||1);
-  splitPdfBaseUrl=baseUrl;
-  const full=baseUrl+'#page='+pg;
-  $('#spdfTitle').textContent='📖 '+title;
+function showSplitPage(page){
+  const pg=Math.max(1,parseInt(page,10)||1);
+  const full=splitPdfBaseUrl+'#page='+pg;
   $('#spdfPg').value=String(pg);
   $('#spdfExt').href=full;
-  pane.hidden=false;
+  const frame=$('#splitPdfFrame');
   frame.src='about:blank';
-  requestAnimationFrame(()=>{frame.src=full;relayout()});
+  requestAnimationFrame(()=>{
+    if(!$('#splitPdf').hidden)frame.src=full+'&toolbar=0&navpanes=0&view=FitH';
+  });
+}
+function openSplitPdf(baseUrl,title,page){
+  splitPdfBaseUrl=baseUrl;
+  $('#spdfTitle').textContent=title;
+  toggleChat(false);
+  $('#splitPdf').hidden=false;
+  showSplitPage(page);
+  requestAnimationFrame(()=>relayout());
   $('#toc').classList.remove('open');
 }
 function closeSplitPdf(){
@@ -1174,13 +1230,7 @@ function closeSplitPdf(){
   if(!pane.hidden){pane.hidden=true;if(frame)frame.src='about:blank';relayout()}
 }
 if($('#spdfClose'))$('#spdfClose').onclick=closeSplitPdf;
-if($('#spdfGo'))$('#spdfGo').onclick=()=>{
-  if(!splitPdfBaseUrl)return;
-  const pg=Math.max(1,parseInt($('#spdfPg').value,10)||1);
-  const full=splitPdfBaseUrl+'#page='+pg;
-  $('#spdfExt').href=full;
-  const f=$('#splitPdfFrame');f.src='about:blank';requestAnimationFrame(()=>{f.src=full});
-};
+$('#spdfGo').onclick=()=>showSplitPage($('#spdfPg').value);
 if($('#spdfPg'))$('#spdfPg').onkeydown=e=>{if(e.key==='Enter')$('#spdfGo').click()};
 {const g=$('#splitGrip'),pane=$('#splitPdf');
  if(g&&pane){
@@ -1208,13 +1258,13 @@ $('#roadList').addEventListener('click',async e=>{
   const spawnB=e.target.closest('[data-rmspawn]');
   if(spawnB){
     const nid=spawnB.dataset.rmspawn,isRes=spawnB.dataset.res==='1';
-    status('Slicing focused PDF page ranges for '+nid+' from roadmap.md…',true);
+    status('Preparing sources for '+nid+'…',true);
     try{
       const r=await fetch('/api/roadmap/slice/'+encodeURIComponent(nid));
-      if(!r.ok)throw new Error('HTTP '+r.status);
       const data=await r.json();
+      if(!r.ok)throw new Error(data.error||'HTTP '+r.status);
       const node=data.node;
-      clearRefs();
+      resetComposer();
       const files=[];
       for(const att of(data.attachments||[])){
         const u8=b64ToBytes(att.pdfBytesB64);
@@ -1230,11 +1280,10 @@ $('#roadList').addEventListener('click',async e=>{
       $('#resModeChk').checked=isRes;
       if(document.querySelector('[name=dur]:checked')?.value==='auto')durHint();
       else pickNearestDurRadio(node.estimatedMinutes||120);
-      $('#formHeading').textContent=isRes?'🔬 Launch Research Exploration Pad ('+node.id+')':'🚀 Compose Lecture for '+node.id;
-      $('#topic').scrollIntoView({behavior:'smooth',block:'center'});
-      $('#goBtn').focus();
-      const sliceDesc=(data.attachments||[]).map(a=>a.sourceName+' ('+a.pagesExtracted+' sliced pp.)').join(', ');
-      status('Loaded '+node.id+' into Composer'+(sliceDesc?' with sliced PDFs: '+sliceDesc:'')+'! Click "Start Lecture" when ready.',false);
+      $('#formHeading').textContent=isRes?'Research lecture ('+node.id+')':'New lecture from '+node.id;
+      showPage('compose');
+      $('#topic').focus({preventScroll:true});
+      status("");
     }catch(err){status('Could not slice roadmap PDFs: '+errMsg(err),false)}
   }
 });

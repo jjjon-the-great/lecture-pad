@@ -96,7 +96,7 @@ function parse(t){
 const ERR={timeout:'No response for 3 minutes — request cancelled. Try again or pick a faster model.',not_granted:'Model access was not granted.',sampling_disabled:'Sampling is unavailable on this account.',rate_limited:'Rate limit or temporary quota reached. Retry shortly or switch models.',session_expired:'Please re-authenticate agy.',refused:'Model declined to generate this page. Try rephrasing your note.',image_rejected:'Page snapshot was rejected. Please retry.',prompt_too_large:'Lecture context exceeded prompt limit.',invalid_json:'Model returned malformed JSON. Please retry.',empty_completion:'Model returned empty text. Please retry.',agy_error:'Local agy execution error.',server_error:'Local Lecture Pad server error.'};
 const errMsg=e=>(ERR[e&&e.code]||(e&&e.message?clip(e.message,160):'Model connection error. Please retry.'))+(e&&e.code?' ['+e.code+(e.message&&!ERR[e.code]?': '+clip(e.message,140):'')+']':'');
 let stT=null,stHideT=null,stBase='',st0=0;
-function status(t,spin){const s=$('#status');clearInterval(stT);stT=null;clearTimeout(stHideT);stHideT=null;if(!t){s.hidden=true;return}s.hidden=false;stBase=t;$('#stTxt').textContent=t;s.querySelector('.dot').classList.toggle('off',!spin);$('#stBtn').textContent=spin?'Stop':'Dismiss';
+function status(t,spin){const s=$('#status');clearInterval(stT);stT=null;clearTimeout(stHideT);stHideT=null;if(!t){s.hidden=true;return}s.hidden=false;stBase=t;$('#stTxt').textContent=t;$('#stBtn').textContent=spin?'Stop':'Dismiss';
   if(spin){st0=Date.now();stT=setInterval(()=>{const k=Math.round((Date.now()-st0)/1000);$('#stTxt').textContent=stBase+' '+Math.floor(k/60)+':'+String(k%60).padStart(2,'0')+(k>=90?' · Still thinking — you can stop and pick a faster model if needed.':'')},1000)}
   else{stHideT=setTimeout(()=>{stHideT=null;status('')},10000)}}
 $('#stBtn').onclick=()=>{if(busy)busy.stop();else status('')};
@@ -108,10 +108,10 @@ const regCount=()=>lec.pages.filter(p=>p.kind!=='clarify').length;
 function updSendBtn(){
   const b=$('#sendBtn');if(!b)return;
   if(lec&&pf&&pf.lec===lec.id&&!pf.err){
-    if(pf.done){b.textContent='Submit Page ⚡';b.title='Next page is pre-fetched and ready for instant flip!'}
-    else{b.textContent='Submit Page ⋯';b.title='Pre-fetching next page in the background…'}
+    if(pf.done){b.textContent='Continue';b.title='Next page is pre-fetched and ready for instant flip!'}
+    else{b.textContent='Continue';b.title='Pre-fetching next page in the background…'}
   }else{
-    b.textContent='Submit Page';b.title='Submit page & proceed to next slide';
+    b.textContent='Continue';b.title='Submit page & proceed to next slide';
   }
 }
 function stopPrefetch(){if(pf){pf.ctl.abort();pf=null}updSendBtn()}
@@ -184,7 +184,7 @@ function startPrefetch(mid){
 function hasPrebuiltQueue(){return !!(lec&&Array.isArray(lec.prebuiltQueue)&&lec.prebuiltQueue.length>0)}
 function updRevealBtn(){
   const b=$('#revealAllBtn');if(!b)return;
-  if(lec&&!isBook()&&hasPrebuiltQueue()){b.hidden=false;b.textContent='📄 Reveal All '+lec.prebuiltQueue.length+' Queued Slides'}
+  if(lec&&!isBook()&&hasPrebuiltQueue()){b.hidden=false;b.textContent='Reveal All '+lec.prebuiltQueue.length+' Queued Slides'}
   else b.hidden=true;
 }
 function warmUp(){
@@ -338,10 +338,9 @@ async function startLecture(ev){
         })
       });
       if(!r.ok)throw new Error('HTTP '+r.status);
-      const job=await r.json();
-      $('#linkedNodeId').value='';$('#verGroup').value='';$('#verNote').value='';$('#resModeChk').checked=false;
-      clearRefs();busy=null;setBusy(false);
-      status('Generating "'+clip(latexToUnicode(job.title),40)+'" in the background — safe to browse or reload!',false);
+      await r.json();
+      resetComposer();busy=null;setBusy(false);showPage('home');
+      status('');
       if(typeof pollJobs==='function')pollJobs();
       return;
     }
@@ -375,13 +374,17 @@ function dropSel(){if(chatSel&&!chatSel.used)URL.revokeObjectURL(chatSel.url);ch
 
 /* ---------- side chat ---------- */
 let chatOp=null,attach=false;
-const SUGG=['Explain the intuition here in plain terms','Give a concrete topological / 2-Vect example','How does this connect to the previous part?','Check what I wrote on this page'];
+const SUGG=['Explain the main idea','Check my notes'];
 function chatQs(){return(lec.chat||[]).filter(m=>m.role==='user').slice(-5).map(m=>'- (while on page '+m.page+') '+clip(m.content,300)).join('\n')}
-function visiblePage(){const vr=viewer.getBoundingClientRect(),y=vr.top+viewer.clientHeight/3;let best=P.length-1;P.forEach((p,i)=>{const r=p.pw.getBoundingClientRect();if(r.top<=y&&r.bottom>=y)best=i});return Math.max(0,best)}
+function visiblePage(){
+  const y=viewer.getBoundingClientRect().top+viewer.clientHeight/3;
+  const index=P.findIndex(p=>p.pw.getBoundingClientRect().bottom>=y);
+  return index===-1?Math.max(0,P.length-1):index;
+}
 function chatCtx(){
   if(!lec||!P.length)return;
   const vp=visiblePage();
-  $('#chCtx').textContent='Viewing page '+(vp+1)+(attach?' · Page snapshot attached':'');
+  $('#chCtx').textContent='Page '+(vp+1);
   if(typeof updateDeliverBar==='function')updateDeliverBar();
   if(typeof scheduleBeatPrefetch==='function')scheduleBeatPrefetch();
 }
@@ -397,9 +400,9 @@ let curPersona='neutral';
 try{const p=localStorage.getItem('lecpad:persona');if(PERSONAS[p])curPersona=p}catch(e){}
 function applyPersona(p,init){
   curPersona=PERSONAS[p]?p:'neutral';
-  const sel=$('#chatPersona'),h=$('#personaHint');
-  if(sel)sel.value=curPersona;
-  if(h)h.textContent=PERSONAS[curPersona].hint;
+  const sel=$('#chatPersona');
+  sel.value=curPersona;
+  sel.title=PERSONAS[curPersona].hint;
   try{localStorage.setItem('lecpad:persona',curPersona)}catch(e){}
   if(!init&&lec){
     if(typeof abortBeatPrefetch==='function')abortBeatPrefetch();
@@ -415,31 +418,22 @@ function renderChatCollapsible(md){
 
 function renderChat(){
   const isBk=isBook();
-  $('#chatHead b').textContent=isBk?'Document Chat':(lec&&lec.studioSlug?'Live Conductor':'Tutor & Seminar Chat');
+  $('#chatHead b').textContent=isBk?'PDF chat':'Chat';
   const dbar=$('#deliverBar');
   if(dbar){
     dbar.hidden=isBk||!lec;
     const db=$('#deliverBtn');
-    if(db)db.textContent=(lec&&lec.studioSlug)?'🎙️ Deliver Slide':'🎙️ Walk Through Page';
+    if(db)db.textContent=(lec&&lec.studioSlug)?'Deliver Slide':'Walk through';
   }
   const scEl=$('#chatScope');
   if(scEl){
-    if(isBk&&lec&&lec.roadmapScope){scEl.hidden=false;scEl.innerHTML='<b>🗺️ Roadmap Scope & Skip Guide</b>'+renderInlineMath(lec.roadmapScope);typeset(scEl)}
+    if(isBk&&lec&&lec.roadmapScope){scEl.hidden=false;scEl.innerHTML='<b>Roadmap Scope & Skip Guide</b>'+renderInlineMath(lec.roadmapScope);typeset(scEl)}
     else scEl.hidden=true;
   }
   const box=$('#msgs'),ch=lec&&lec.chat||[];
   if(!ch.length){
-    const ban=isBk
-      ?'┌───[ DOC READER // TUTOR ]───┐\n│  snip (S) · ask · verify    │\n└─────────────────────────────┘'
-      :(lec&&lec.studioSlug
-        ?'┌───[ LIVE CONDUCTOR // BOARD ]───┐\n│  [Deliver Slide] · [Diff Ex]    │\n└─────────────────────────────────┘'
-        :'┌───[ SEMINAR CO-PILOT ]───┐\n│  ask · snip (S) · pin    │\n└──────────────────────────┘');
-    const intro=isBk
-      ?'Ask anything about this PDF. The tutor receives the current page text, Roadmap scope notes, and—when you snip a region (S) or toggle the camera—a visual snapshot.'
-      :(lec&&lec.studioSlug
-        ?'This synced LaTeX studio is a chalkboard! Click <b>🎙️ Deliver Slide</b> above for a topic-by-topic walkthrough from <code>lecture_plan.md</code>, or pick a teaching persona above.'
-        :'Your live seminar partner is open beside the page. Ask for alternative intuitions, topological / 2-Vect examples, or step-by-step proof tours—and pin any great reply directly onto the page!');
-    box.innerHTML='<div class="ch-empty"><pre class="ascii-ban">'+esc(ban)+'</pre><p class="mut">'+intro+'</p><div class="sugg">'+SUGG.map(q=>'<button type="button" data-q="'+esc(q)+'">'+esc(q)+'</button>').join('')+'</div></div>';
+    const prompts=isBk?[SUGG[0],'Show a worked example',SUGG[1]]:SUGG;
+    box.innerHTML='<div class="ch-empty"><div class="sugg">'+prompts.map(q=>'<button type="button" data-q="'+esc(q)+'">'+icon('arrow-up-right',16)+esc(q)+'</button>').join('')+'</div></div>';
     return;
   }
   box.innerHTML=ch.map((m,idx)=>{
@@ -449,7 +443,7 @@ function renderChat(){
     const cTag=m.beatTag?'<span class="c-tag">'+esc(m.beatTag)+'</span>':'';
     const hdr=(pTag||cTag)?'<div style="margin-bottom:4px">'+pTag+cTag+'</div>':'';
     const ren=m.content?renderChatCollapsible(m.content):{html:'<p class="mut">Thinking…</p>',hasSec:false};
-    const acts=(m.content&&(ren.hasSec||!isBk))?'<div class="msg-acts">'+(ren.hasSec?'<button type="button" data-togglesec="1" title="Expand or collapse all topic sections in this reply">📂 Expand All</button>':'')+(!isBk?'<button type="button" data-pinmsg="'+idx+'" title="Insert this explanation directly onto the current lecture page">📌 Pin to Page</button><button type="button" data-sbmsg="'+idx+'" title="Promote this explanation into a dedicated Clarification Side-Board page">➕ Side-Board</button>':'')+'</div>':'';
+    const acts=(m.content&&(ren.hasSec||!isBk))?'<div class="msg-acts">'+(ren.hasSec?'<button type="button" data-togglesec="1" title="Expand or collapse all topic sections in this reply">Expand All</button>':'')+(!isBk?'<button type="button" data-pinmsg="'+idx+'" title="Insert this explanation directly onto the current lecture page">Pin to Page</button><button type="button" data-sbmsg="'+idx+'" title="Promote this explanation into a dedicated Clarification Side-Board page">Add page</button>':'')+'</div>':'';
     return '<div class="msg a">'+hdr+ren.html+acts+'</div>';
   }).join('');
   box.querySelectorAll('.msg.a').forEach(setDirs);box.querySelectorAll('.msg.u').forEach(e=>{const d=dirOf(e.firstChild&&e.firstChild.nodeType===3?e.textContent:[...e.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join(' '));if(d)e.dir=d});
@@ -516,7 +510,7 @@ async function chatSend(q,opts={}){
             const curPart=(L0.pages[pi]&&L0.pages[pi].part)||1;
             L0.pages.splice(insIdx,0,{md:slideMd,fb:'',rt:'',part:curPart,kind:'clarify'});
           }
-          am.beatTag='📄 Slide '+(insIdx+1)+' added';
+          am.beatTag='Slide '+(insIdx+1)+' added';
           if(lec===L0){
             const oldInk=P.map(p=>({s:p.strokes||[],t:p.texts||[],d:!!p.dirty}));
             if(!L0.blankMode)oldInk.splice(insIdx,0,{s:[],t:[],d:false});
@@ -591,7 +585,7 @@ document.querySelectorAll('.rz').forEach(h=>{let d=null;
   const up=()=>{if(d){d=null;saveCL()}};h.addEventListener('pointerup',up);h.addEventListener('pointercancel',up)});
 const chatRO=new ResizeObserver(()=>{if(!CL.float||!document.body.classList.contains('chat-open'))return;const r=chatEl.getBoundingClientRect();if(r.width&&(Math.abs(r.width-CL.fw)>2||Math.abs(r.height-CL.fh)>2)){CL.fw=Math.round(r.width);CL.fh=Math.round(r.height);saveCL()}});chatRO.observe(chatEl);
 window.addEventListener('resize',()=>{if(CL.float)applyCL()});
-function toggleChat(on){document.body.classList.toggle('chat-open',on);if(on){applyCL();renderChat();chatCtx();setTimeout(()=>$('#cq').focus(),50)}relayout()}
+function toggleChat(on,focus=true){document.body.classList.toggle('chat-open',on);if(on){$('#toc').classList.remove('open');applyCL();renderChat();chatCtx();if(focus)setTimeout(()=>$('#cq').focus(),50)}relayout()}
 $('#chatBtn').onclick=()=>toggleChat(!document.body.classList.contains('chat-open'));
 $('#chatX').onclick=()=>toggleChat(false);
 $('#cqBtn').addEventListener('click',()=>{if(chatOp)chatOp.stop();else chatSend($('#cq').value)});
@@ -605,7 +599,7 @@ $('#msgs').addEventListener('click',e=>{
     const secs=[...msg.querySelectorAll('details.ch-sec')];
     const allOpen=secs.every(d=>d.open);
     secs.forEach(d=>d.open=!allOpen);
-    tsB.textContent=allOpen?'📂 Expand All':'📁 Collapse All';
+    tsB.textContent=allOpen?'Expand All':'Collapse All';
     return;
   }
   const pinB=e.target.closest('[data-pinmsg]');
@@ -723,8 +717,8 @@ function updateDeliverBar(){
   const cached=CACHED_PAGES.has(pnum)||BEAT_CACHE.has(sk);
   const db=$('#deliverBtn'),rb=$('#regenBeatBtn');
   if(db){
-    const base=lec.studioSlug?'Deliver Slide':'Walk Through';
-    db.textContent='🎙️ '+base;
+    const base=lec.studioSlug?'Deliver Slide':'Walk through';
+    db.textContent=''+base;
   }
   if(rb)rb.hidden=!cached;
 }
@@ -768,7 +762,7 @@ async function stepNextBeat(){
   if(cur>=entry.beats.length){updateDeliverBar();return}
   const b=entry.beats[cur];
   L0.chat=L0.chat||[];
-  L0.chat.push({role:'assistant',content:b.md,persona:p0,beatTag:'⚡ Beat '+(cur+1)+'/'+entry.beats.length+' · p.'+(vp+1)});
+  L0.chat.push({role:'assistant',content:b.md,persona:p0,beatTag:'Beat '+(cur+1)+'/'+entry.beats.length+' · p.'+(vp+1)});
   BEAT_CURSOR.set(sk,cur+1);
   L0.chat=L0.chat.slice(-80);
   renderChat();saveCur(L0);updateDeliverBar();
@@ -813,7 +807,7 @@ docEl.addEventListener('click',e=>{
     lec.pages[pi].pins.splice(ki,1);renderPage(pi);store.putLec(lec).catch(saveErr);
   }
 });
-$('#attBtn').onclick=()=>{attach=!attach;$('#attBtn').setAttribute('aria-pressed',attach);$('#attTxt').textContent=attach?'Page snapshot attached':'';chatCtx()};
+$('#attBtn').onclick=()=>{attach=!attach;$('#attBtn').setAttribute('aria-pressed',attach);$('#attTxt').textContent=attach?'Attached':'';chatCtx()};
 $('#selX').onclick=dropSel;
 $('#chatModel').onchange=e=>{if(lec)lec.mChat=e.target.value};
 fillModels($('#chatModel'),LOCAL_AGY?'gemini-4-neon-medium':'claude-sonnet-5-5');

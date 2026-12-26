@@ -1,0 +1,34 @@
+/* The night-blooming sea daffodil. Keep the text and writing surfaces quiet. */
+html[data-tree=Pancratium]{
+  --sky:url(stars.svg) center -112px/760px 480px repeat,
+    radial-gradient(ellipse at 80% 20%,#52355375,transparent 53%),
+    radial-gradient(ellipse at 27% 0%,#31256377,transparent 52%),var(--desk);
+}
+html[data-tree=Pancratium] :is(.workspace,body:not(.home) #viewer){background:var(--sky)}
+html[data-tree=Pancratium] .crumb{background:transparent;backdrop-filter:blur(10px)}
+html[data-tree=Pancratium] #home .side{background:linear-gradient(180deg,#171329,var(--bar))}
+html[data-tree=Pancratium] #home .side button.identity::before,
+html[data-tree=Pancratium] body:not(.home) .brand::before{mask-image:url(flower.svg);background:var(--gold)}
+html[data-tree=Pancratium] #home .side button.identity{font-style:italic;color:var(--gold)}
+html[data-tree=Pancratium] #home h1{font-style:italic;letter-spacing:-.04em;color:#fff2e3}
+html[data-tree=Pancratium] #home .desk-head h1{font-size:clamp(40px,4.8vw,68px)}
+html[data-tree=Pancratium] #home .section-title h2{font:italic 23px var(--serif);color:var(--gold)}
+html[data-tree=Pancratium] #home .action{border-radius:30px}
+html[data-tree=Pancratium] #home .action.primary{background:#ffdfbb}
+html[data-tree=Pancratium] #home .action.primary:hover{background:#ffeed7}
+html[data-tree=Pancratium] .illustration{
+  mask:none;background:transparent var(--botanical) center right/contain no-repeat;opacity:1;
+  filter:invert(1) sepia(.22) brightness(1.18) drop-shadow(0 0 12px #f4bbff44)
+}
+html[data-tree=Pancratium] #home .lesson-art{
+  border-radius:50% 50% 9px 9px / 42% 42% 9px 9px;
+  background:radial-gradient(ellipse at center bottom,color-mix(in srgb,var(--drawing) 18%,transparent),transparent),#16132c
+}
+html[data-tree=Pancratium] #home .lesson:hover .lesson-art{background-color:#302642}
+html[data-tree=Pancratium] #home .lesson strong{font:italic 20px var(--serif);justify-self:center}
+#home button.theme-option[data-tree=Pancratium]{background:radial-gradient(ellipse at right top,#473154,var(--bar))}
+#home .theme-option[data-tree=Pancratium]>span:last-child{font:italic 17px var(--serif);color:var(--gold)}
+@media(max-width:620px){
+  html[data-tree=Pancratium] #home .desk-head h1{font-size:clamp(28px,9vw,38px)}
+  html[data-tree=Pancratium] #home .lesson-art{border-radius:7px}
+}

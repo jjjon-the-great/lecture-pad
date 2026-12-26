@@ -7,12 +7,12 @@
   let curCfg = null;
 
   const choices = {
-    auto: ['Automatic', 'Detect on startup', 'Uses Antigravity when available. Select another agent below to use its account.'],
-    codex: ['Codex', 'ChatGPT plan', 'Run codex login and choose ChatGPT. Supports image attachments.'],
-    grok: ['Grok Build', 'Cursor / Grok account', 'Run grok login. Uses your Grok Build account for text requests.'],
-    agy: ['Antigravity', 'Google account', 'Run agy login. Supports images and continuing conversations.'],
-    claude: ['Claude Code', 'Claude plan', 'Run claude auth login and choose your Claude account. Text requests only.'],
-    hermes: ['Hermes Agent', 'Hermes profile', 'Run hermes model to choose a provider. Its billing applies, including API fees if configured. One image per request.'],
+    auto:   ['Server default'],
+    codex:  ['Codex', 'codex login'],
+    grok:   ['Grok Build', 'grok login'],
+    agy:    ['Antigravity', 'agy login'],
+    claude: ['Claude Code', 'claude auth login'],
+    hermes: ['Hermes Agent', 'hermes model'],
   };
   const setupLinks = {
     codex:'https://developers.openai.com/codex/cli/',
@@ -26,12 +26,17 @@
   function renderChoices(c){
     const installed = {...c.installed, agy:c.hasAgy};
     $('#agentGrid').replaceChildren();
-    for(const [id,[name,account]] of Object.entries(choices)){
+    const fallback = c.serverDefault ?? (c.provider==='auto' ? c.activeProvider : null);
+    for(const [id,[name]] of Object.entries(choices)){
       const label = document.createElement('label');
-      const state = installed[id] === undefined ? '' : installed[id] ? 'Installed' : 'Not found';
-      label.innerHTML = '<input type="radio" name="provider" value="'+id+'"><div><b>'+name+'</b><small>'+account+'</small></div><em>'+state+'</em>';
-      label.firstChild.checked = id === selected;
-      label.firstChild.onchange = ()=>selectProvider(id);
+      const detail = id==='auto' ? (choices[fallback]?.[0] || (fallback==='none'?'Unconfigured':''))
+                                : installed[id]===false ? 'Not found' : '';
+      const mark = id==='auto' ? icon('server',22)
+        : '<img class="agent-mark '+id+'" width="22" height="22" alt="" src="/static/providers/'+id+'.svg">';
+      label.innerHTML = mark+'<span>'+name+'</span><em>'+detail+'</em><input type="radio" name="provider" value="'+id+'">';
+      const radio=label.querySelector('input');
+      radio.checked = id === selected;
+      radio.onchange = ()=>selectProvider(id);
       $('#agentGrid').append(label);
     }
   }
@@ -39,7 +44,7 @@
   function showModels(){
     const draft = drafts[selected] || {};
     const list = new Set([...(draft.discoveredModels||[]), ...(draft.customModels||[])]);
-    if(selected === curCfg.provider) curCfg.models.forEach(m=>list.add(m[0]));
+    if(selected === (curCfg.configuredProvider ?? curCfg.provider)) curCfg.models.forEach(m=>list.add(m[0]));
     if(selected === 'claude') ['sonnet','opus','haiku'].forEach(m=>list.add(m));
     list.delete('cli-default');
     $('#agentModels').replaceChildren(...Array.from(list, id=>new Option(id,id)));
@@ -57,8 +62,11 @@
     $('#cfgCustomModels').value = (draft.customModels||[]).map(x=>Array.isArray(x)?x[0]:x).join(', ');
     showModels();
     $('#cfgAgyBox').hidden = p !== 'agy';
-    $('#agentTitle').textContent = choices[p]?.[0] || 'Choose an agent';
-    $('#agentHelp').textContent = choices[p]?.[2] || 'Your previous provider is no longer supported.';
+    const setup = choices[p]?.[1];
+    $('.agent-info').hidden = !setup;
+    $('#agentHelp').textContent = setup || '';
+    $('#cfgStatusBanner').textContent = !p ? 'Choose a supported provider.' :
+      p==='auto' && (curCfg.serverDefault ?? curCfg.activeProvider)==='none' ? 'Choose an installed provider to generate lectures.' : '';
     $('#agentDocs').hidden = !setupLinks[p];
     $('#agentDocs').href = setupLinks[p] || '';
     $('#agentResult').textContent = '';
@@ -104,14 +112,13 @@
     const appName = c.appName || 'Lecture Pad';
     document.title = appName;
     const bt = $('#brandTitle'); if(bt) bt.textContent = appName;
-    const ht = $('#heroTitle'); if(ht) ht.textContent = appName;
-    const hk = $('#heroKicker'); if(hk) hk.textContent = (appName.toLowerCase().replace(/\s+/g,'-') + ' · ' + (c.activeProvider || 'setup'));
-    const mh = $('#mfHost'); if(mh) mh.textContent = appName.toLowerCase().replace(/\s+/g,'-');
-    const ma = $('#mfAgy'); if(ma) ma.textContent = c.ready ? (c.activeProvider + ':configured') : 'setup needed';
-    const abt = $('#abBrandTag'); if(abt) abt.textContent = appName.toUpperCase();
+    const ht = $('#workspaceTitle'); if(ht) ht.textContent = appName;
 
     const opBtn = $('#opBtn');
     if(opBtn) opBtn.hidden = !c.operatorEnabled;
+    $('#operatorLink').hidden=!c.operatorEnabled;
+    $('#spWrap').hidden=!c.spotifyClientId;
+    if(c.weather?.enabled)updateWeather();else $('#weather').hidden=true;
     const op = $('#opModel');
     if(op && c.operatorModels){
       const previous=op.value;
@@ -121,10 +128,6 @@
 
     const noAI = $('#noAI');
     if(noAI) noAI.hidden = !!c.ready;
-    const ch = $('#connHint');
-    if(ch) ch.innerHTML = c.ready
-      ? ('Configured for <b>' + esc(c.statusDetail) + '</b> · Data persisted in <code>data/</code>.')
-      : ('⚠️ ' + esc(c.statusDetail));
 
     if(c.activeProvider==='none'){
       MODELS=[['auto','Choose an agent in Settings','default']];
@@ -149,8 +152,8 @@
 
   function populateForm(c){
     if(!c) return;
-    $('#cfgStatusBanner').innerHTML = (c.ready ? '<b>Current provider</b> · ' : '<b>Setup needed</b> · ') + esc(c.statusDetail || '');
-    selected = Object.hasOwn(choices,c.provider) ? c.provider : null;
+    const configured=c.configuredProvider ?? c.provider;
+    selected = Object.hasOwn(choices,configured) ? configured : null;
     drafts = {...c.modelProfiles, [selected]:c};
     renderChoices(c);
     $('#cfgAgyBin').value = c.agyBin || '';
@@ -173,6 +176,7 @@
 
   async function openSettings(){
     dlg.hidden = false;
+    $('#cfgX').focus();
     $('#cfgSaveBtn').disabled=true;
     const c = await loadConfig();
     if(c){populateForm(c); $('#cfgSaveBtn').disabled=false;}
@@ -180,6 +184,22 @@
   }
 
   function closeSettings(){ ++checkId; dlg.hidden = true; }
+
+  dlg.querySelectorAll('[data-settings-tab]').forEach(button => {
+    button.addEventListener('click', () => {
+      const tab = button.dataset.settingsTab;
+      dlg.querySelector('.settings-content').scrollTop=0;
+      dlg.querySelectorAll('[data-settings-tab]').forEach(item => {
+        const active = item === button;
+        item.classList.toggle('active', active);
+        if(active) item.setAttribute('aria-current', 'page');
+        else item.removeAttribute('aria-current');
+      });
+      dlg.querySelectorAll('[data-settings-panel]').forEach(panel => {
+        panel.hidden = panel.dataset.settingsPanel !== tab;
+      });
+    });
+  });
 
   openBtn.addEventListener('click', openSettings);
   const warnBtn = $('#openCfgFromWarn');
@@ -223,11 +243,11 @@
       if(!r.ok || !j.ok) throw new Error(j.error || ('HTTP ' + r.status));
       applyConfigToUI(j.config);
       populateForm(j.config);
-      msg.textContent = '✅ Saved!';
-      if(typeof loadHome === 'function') loadHome();
-      if(typeof loadRoadmap === 'function') loadRoadmap();
+      msg.textContent = 'Saved.';
+      if(!lec){renderLib(); renderBooks(); renderRoadmap(); loadTodaySchedule()}
+
     }catch(err){
-      msg.textContent = '❌ ' + (err.message || err);
+      msg.textContent = 'Could not save: ' + (err.message || err);
     }
   });
 

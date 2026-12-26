@@ -103,6 +103,17 @@ class AgentTests(unittest.TestCase):
             with patch("config.resolve_agy_bin", return_value="/bin/agy"):
                 self.assertEqual("agy", self.store.public_view()["activeProvider"])
 
+    def test_server_default_is_distinct_from_a_pinned_provider(self):
+        with patch.dict(os.environ, {"LECTURE_PROVIDER": "codex"}):
+            c = self.store.public_view()
+            self.assertEqual(("auto", "codex", "codex"),
+                             (c["configuredProvider"], c["serverDefault"], c["activeProvider"]))
+            c = self.store.save_update({"provider": "grok"})
+            self.assertEqual(("grok", "codex", "grok"),
+                             (c["configuredProvider"], c["serverDefault"], c["activeProvider"]))
+        with patch.dict(os.environ, {"LECTURE_PROVIDER": ""}), patch("config.resolve_agy_bin", return_value=""):
+            self.assertEqual("none", self.store.public_view()["serverDefault"])
+
     def test_model_preferences_are_separate(self):
         self.store.save_update({"provider":"hermes", "defaultModel":"old", "customModels":"a,b"})
         c = self.store.save_update({"provider":"codex", "discoveredModels":["test-a"]})
