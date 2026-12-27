@@ -63,7 +63,16 @@ let MODELS=[
   ['gemini-4-hydrogen-high','Gemini 4 Hydrogen · High','default']
 ];
 const mName=id=>{const f=MODELS.find(m=>m[0]===id);return f?f[1].split(' (')[0].split(' · ')[0]:(id||'Antigravity')};
-function fillModels(sel,val){if(!sel)return;sel.innerHTML=MODELS.map(m=>'<option value="'+esc(m[0])+'">'+esc(m[1])+'</option>').join('');sel.value=MODELS.some(m=>m[0]===val)?val:MODELS[0][0]}
+function fillModels(sel,val){
+  if(!sel)return;
+  // Keep the selected label separate so a long model name can't displace the arrow.
+  if('HTMLSelectedContentElement' in window && !sel.querySelector('selectedcontent')){
+    sel.insertAdjacentHTML('afterbegin','<button type="button"><selectedcontent></selectedcontent></button>');
+  }
+  sel.options.length=0;
+  for(const [id,label] of MODELS) sel.add(new Option(label,id));
+  sel.value=MODELS.some(m=>m[0]===val)?val:MODELS[0][0];
+}
 function fillAllModels(defBuild,defTeach,defChat){defaultModelId=defTeach;quickModelId=defChat||defTeach;fillModels($('#mBuild'),defBuild);fillModels($('#mTeach'),defTeach);fillModels($('#popModel'),defTeach);fillModels($('#tocModel'),defTeach);fillModels($('#chatModel'),defChat||defTeach)}
 fillAllModels('gemini-4-carbon-medium','gemini-4-carbon-medium','gemini-4-neon-medium');
 let caps={v:2,probed:true,model:true,effort:true};

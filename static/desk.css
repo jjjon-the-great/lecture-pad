@@ -14,6 +14,32 @@
 body{font:14px/1.5 var(--sans);color:var(--ink);background:var(--desk)}
 button,summary,select{cursor:pointer}
 button:disabled{cursor:default}
+select{text-overflow:ellipsis}
+/* Keep the menu in the page so Qt WebEngine scales it with the field. */
+@supports (appearance:base-select){
+  select,select::picker(select){appearance:base-select}
+  select{align-items:center;gap:8px;white-space:nowrap}
+  select::picker-icon{
+    content:" ";flex:none;margin-inline:auto 3px;color:var(--mut);width:7px;height:7px;
+    border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg);
+  }
+  select>button,#home select>button{display:block;flex:1;overflow:hidden;text-align:start;color:inherit;font:inherit;padding:0;border:0;background:none}
+  select selectedcontent{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  select::picker(select){
+    background:var(--panel);color:var(--ink);border:1px solid var(--edge);
+    border-radius:9px;padding:4px;margin-block:4px;
+    font:400 14px/1.45 var(--sans);max-block-size:min(380px,50dvh - 34px);
+    max-inline-size:min(26rem,100vw - 16px);overflow-y:auto;overscroll-behavior:contain;
+  }
+  select option{
+    color:var(--ink);background:transparent;padding:6px 10px;gap:9px;
+    border-radius:5px;cursor:pointer;white-space:normal;overflow-wrap:anywhere;
+  }
+  select option:is(:hover,:focus-visible){background:var(--hover);outline:none}
+  select option:checked{color:var(--acc)}
+  select option::checkmark{color:var(--acc)}
+  select option:disabled{color:var(--mut);cursor:default}
+}
 .line-icon{flex:none;vertical-align:middle}
 button:focus-visible,summary:focus-visible,[tabindex="0"]:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 input[type=checkbox]:checked:after{border-color:var(--on-accent)}
@@ -107,7 +133,8 @@ body.home .layout,body.home #viewer{cursor:auto;height:100%;padding:0;overflow:h
 #advanced[open] summary svg:last-child{transform:rotate(180deg)}
 #advanced>*:not(summary){margin-bottom:16px}
 .model-row{display:flex;gap:12px;flex-wrap:wrap}
-.model-row label{flex:1 1 190px}
+.model-row label{flex:3 1 250px}
+.model-row label:last-child{flex:1 1 115px}
 #startForm .actions{justify-content:flex-end}
 #home #noAI{margin-bottom:20px}
 #home .filters{margin:15px 0;flex-wrap:wrap}

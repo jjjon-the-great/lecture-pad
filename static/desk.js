@@ -251,6 +251,8 @@ chooseTree(store.ls('tree')||'Erez');
 showPage('home');
 document.querySelectorAll('[data-lucide]').forEach(el=>el.outerHTML=icon(el.dataset.lucide));
 document.addEventListener('keydown',e=>{
+  // The open picker handles Escape, Space and type-ahead before reader shortcuts.
+  if(e.target.closest('option')){e.stopPropagation();return}
   const dialog=document.querySelector('[aria-modal="true"]:not([hidden])');
   if(dialog){
     if(e.key==='Tab'){
