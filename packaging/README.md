@@ -26,6 +26,10 @@ bash packaging/linux/index.sh
 
 The index script requires the signing key matching [lecturepad.asc](linux/lecturepad.asc) in `$GNUPGHOME` (default `~/.local/share/lecturepad-packaging/gnupg`). Keep that directory private and backed up separately. The script signs the RPM, builds a signed DNF repository and signs the APT Release metadata covering the DEB. It refuses to replace an existing index. Verify the signatures before publishing.
 
-Publish the generated `out/repository/apt` and `out/repository/rpm` directories at the root of the separate `linux-packages` branch. Replace only generated files in a clean worktree and push normally. The client configurations live on `main`. Upload the signed `out/lecturepad.noarch.rpm`, `out/lecturepad_all.deb`, the native installers and SHA-256 checksums to the matching GitHub release. Keep previous versions available through release tags. The CI Linux artifact is an unsigned build check.
+Publish the generated `out/repository/apt` and `out/repository/rpm` directories at the root of the separate `linux-packages` branch. Replace only generated files in a clean worktree and push normally. The client configurations live on `main`. The CI Linux artifact is an unsigned build check.
+
+## Stage and publish
+
+Dispatch **Stage desktop release** on main with the numeric version, the successful **Desktop installers** run ID and the full commit ID of the published `linux-packages` branch. The workflow verifies the signed Linux files, collects both DMGs and the EXE, calculates SHA-256 checksums and creates a draft release tied to the tested code. Review the assets, then publish the draft in GitHub Releases. Keep prior versions available through release tags.
 
 The DEB and RPM use distribution-provided Python, PySide6, Qt WebEngine and pypdf. They ship the same application files and never include the build machine's profiles, provider credentials or library.
