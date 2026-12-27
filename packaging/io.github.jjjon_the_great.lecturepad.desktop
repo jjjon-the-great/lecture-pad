@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Lecturepad
+Comment=Study lectures and annotate PDFs
+Exec=lecturepad
+Icon=io.github.jjjon_the_great.lecturepad
+StartupWMClass=Lecturepad
+Terminal=false
+Categories=Education;
+Keywords=study;lectures;notes;PDF;

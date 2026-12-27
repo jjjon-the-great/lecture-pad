@@ -2,7 +2,7 @@
 # Lecture Pad — Standalone Local Server & App Window Launcher
 #
 # Usage:
-#   ./lecture                 # starts local backend + opens Chrome app window (or default browser)
+#   ./lecture                 # starts local backend + opens Lecturepad (or the default browser)
 #   ./lecture --browser       # open in a normal browser tab
 #   ./lecture --no-open       # start/verify server without opening a browser
 #   ./lecture --status        # print server and AI provider status
@@ -140,13 +140,12 @@ fi
 
 launch_app() {
     if [[ "$OPEN_MODE" == "app" ]]; then
-        for bin in google-chrome brave chromium chromium-browser; do
-            if command -v "$bin" >/dev/null 2>&1; then
-                nohup "$bin" --app="$URL" --class="lecture-pad" --new-window >/dev/null 2>&1 &
-                echo "Opened Lecture Pad app window via $bin"
-                return 0
-            fi
-        done
+        if python3 -c "from PySide6.QtWebEngineWidgets import QWebEngineView" >/dev/null 2>&1; then
+            nohup python3 "$REPO_DIR/desktop.py" --connect-port "$PORT" >>"$LOG_FILE" 2>&1 &
+            echo "Opened Lecturepad. Logs: $LOG_FILE"
+            return 0
+        fi
+        echo "Install PySide6 to use the desktop window. Opening your browser." >&2
     fi
     if command -v xdg-open >/dev/null 2>&1; then
         nohup xdg-open "$URL" >/dev/null 2>&1 &

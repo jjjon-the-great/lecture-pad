@@ -53,7 +53,8 @@ from studio_bridge import (
 )
 
 PAD_DIR = Path(__file__).resolve().parent
-DATA_DIR = PAD_DIR / "data"
+# Desktop installations keep user files outside the (often read-only) app bundle.
+DATA_DIR = Path(os.environ.get("LECTUREPAD_DATA_DIR") or PAD_DIR / "data").expanduser().resolve()
 LEC_DIR = DATA_DIR / "lectures"
 BOOK_DIR = DATA_DIR / "books"
 INK_DIR = DATA_DIR / "ink"
@@ -564,7 +565,8 @@ class LecturePadHandler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
 
     def log_message(self, fmt: str, *args: object) -> None:
-        sys.stderr.write(f"[lecture-pad] {self.address_string()} - {fmt % args}\n")
+        if sys.stderr is not None:
+            sys.stderr.write(f"[lecture-pad] {self.address_string()} - {fmt % args}\n")
 
     def _send_json(self, obj: object, status: int = 200) -> None:
         body = json.dumps(obj, ensure_ascii=False).encode("utf-8")
@@ -1604,29 +1606,38 @@ class LecturePadHandler(BaseHTTPRequestHandler):
                         pass
 
 
+def create_server(host: str, port: int) -> ThreadingHTTPServer:
+    # Bind first so a second instance cannot start recovering jobs on a busy port.
+    httpd = ThreadingHTTPServer((host, port), LecturePadHandler)
+    try:
+        ensure_dirs()
+        JOBS.recover_interrupted(auto_resume=True)
+    except Exception:
+        httpd.server_close()
+        raise
+    return httpd
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Local backend server for Lecture Pad")
     parser.add_argument("--host", default="127.0.0.1", help="Bind address (default: 127.0.0.1)")
     parser.add_argument("--port", type=int, default=8765, help="Port (default: 8765)")
     args = parser.parse_args()
 
-    ensure_dirs()
-    rec = JOBS.recover_interrupted(auto_resume=True)
-    if rec:
-        print(f"♻️  Auto-resumed {rec} interrupted lecture generation job(s) from disk checkpoints.", flush=True)
+    httpd = create_server(args.host, args.port)
     pub = CONFIG.public_view()
     if pub["ready"]:
         print(f"🤖 AI Backend: {pub['statusDetail']}", flush=True)
     else:
         print(f"⚠️  {pub['statusDetail']}", file=sys.stderr)
 
-    httpd = ThreadingHTTPServer((args.host, args.port), LecturePadHandler)
-    url = f"http://{args.host}:{args.port}"
+    url = f"http://{args.host}:{httpd.server_port}"
     print(f"🎓 {pub['appName']} running at: {url}", flush=True)
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:
         print("\nShutting down Lecture Pad server.")
+    finally:
         httpd.server_close()
 
 
