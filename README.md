@@ -1,10 +1,47 @@
-# 🎓 Lecture Pad
+# Lecturepad
 
-An interactive, local-first AI lecture & PDF study workbench for mathematics, computer science, physics, and technical self-study.
+A local-first app for studying lectures, reading PDFs and annotating pages by hand.
 
-Compose unhurried monograph-style courses page by page with live handwriting/ink annotations, MathJax & TikZ commutative diagrams, multimodal Side Chat (snip any region or handwritten proof for AI feedback), PDF reader with split-view, and optional study roadmaps — all with **zero required external Python packages** (pure Python 3 stdlib).
+## Install
 
----
+**Windows and macOS** · [Download the latest installers](https://github.com/jjjon-the-great/lecture-pad/releases/latest). On Windows x64, run the setup EXE. On macOS 14 or newer, open the DMG for Apple Silicon (`arm64`) or Intel (`x86_64`) and drag Lecturepad to Applications. Both include Python and the desktop runtime. Windows builds are unsigned and Mac builds are ad-hoc signed without notarization, so the OS may show a publisher warning.
+
+**Fedora** · Add the signed repository once, then install or update through DNF.
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/jjjon-the-great/lecture-pad/main/packaging/linux/lecturepad.repo | sudo tee /etc/yum.repos.d/lecturepad.repo >/dev/null
+sudo dnf install lecturepad
+```
+
+**Debian 13 and newer** · The APT package requires PySide6 WebEngine from the distribution. These commands also work on Ubuntu releases that provide those dependencies.
+
+```sh
+sudo install -d -m 0755 /etc/apt/keyrings
+base=https://raw.githubusercontent.com/jjjon-the-great/lecture-pad/main/packaging/linux
+sudo curl -fsSL "$base/lecturepad.asc" -o /etc/apt/keyrings/lecturepad.asc
+sudo curl -fsSL "$base/lecturepad.sources" -o /etc/apt/sources.list.d/lecturepad.sources
+sudo apt update
+sudo apt install lecturepad
+```
+
+The Linux signing key fingerprint is `9B9B 7855 D291 2A96 A2FB 398B 799A 735E 87B3 5790`. Individual [RPM](https://github.com/jjjon-the-great/lecture-pad/releases/latest/download/lecturepad.noarch.rpm) and [DEB](https://github.com/jjjon-the-great/lecture-pad/releases/latest/download/lecturepad_all.deb) files are also available.
+
+Open **Lecturepad** from the application menu. The desktop app starts its own loopback server. No Chrome installation is needed. Sign in separately to any AI provider you plan to use.
+
+### Where your work lives
+
+Installed apps store the library in the user account, so an upgrade can replace the application without replacing your files.
+
+| Platform | Library directory |
+|---|---|
+| Linux | `~/.local/share/Lecturepad/data` (or under `$XDG_DATA_HOME`) |
+| Windows | `%LOCALAPPDATA%\Lecturepad\data` |
+| macOS | `~/Library/Application Support/Lecturepad/data` |
+| Source launcher | `data/` in the checkout |
+
+To reuse an existing checkout's library in the installed app, stop its server, back up `data/` and copy its contents into the empty library directory. Alternatively, set `LECTUREPAD_DATA_DIR` to that directory before starting the app. Run a single server per library. Browser preferences such as the theme are stored separately from your files.
+
+[Build and release instructions](packaging/README.md)
 
 ## ✨ Features
 
@@ -36,14 +73,14 @@ pip install -r requirements.txt
 python3 server.py
 ```
 
-Or on Linux/macOS, use the included launcher script (opens a standalone Chrome app window if available):
+For a desktop window on Linux or macOS, install PySide6 and use the source launcher. It starts the background server and shares the checkout’s library.
 
 ```bash
-chmod +x ./lecture
+python3 -m pip install PySide6
 ./lecture
 ```
 
-Then open **`http://127.0.0.1:8765`** in your browser.
+For browser mode, open **`http://127.0.0.1:8765`** after running the server or use `./lecture --browser`. Linux developers can register their checkout in the app menu with `python3 packaging/linux/install-user.py`.
 
 ### 2. Explore the study desk
 
@@ -96,6 +133,8 @@ All optional integrations can be configured in **Settings** (or via `data/config
 
 ```text
 lecture-pad/
+├── desktop.py              # Native Lecturepad window
+├── packaging/              # Desktop launchers, icons and installers
 ├── server.py               # Local HTTP server & REST/NDJSON streaming API
 ├── config.py               # Unified config store (data/config.json + env vars)
 ├── agent_cli.py           # Local agent commands and account checks

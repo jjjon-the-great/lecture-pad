@@ -1,0 +1,4 @@
+Types: deb
+URIs: https://raw.githubusercontent.com/jjjon-the-great/lecture-pad/linux-packages/apt/
+Suites: ./
+Signed-By: /etc/apt/keyrings/lecturepad.asc
