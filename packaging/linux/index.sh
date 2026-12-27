@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Sign a pair of locally built packages and create the linux-packages branch contents.
+# Prepare the GitHub release assets and the DNF index for main.
 # The private key stays on the release machine. Only the public certificate is tracked.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
@@ -19,13 +19,15 @@ if [[ -e $repo ]]; then
 fi
 mkdir -p "$repo/apt" "$repo/rpm"
 sign=(gpg --batch --local-user "$key" --digest-algo SHA256)
-rpmsign --define "_gpg_name $key" --define "_openpgp_sign_id $key" --addsign out/lecturepad.noarch.rpm
-cp out/lecturepad.noarch.rpm "$repo/rpm/lecturepad-$version.noarch.rpm"
-createrepo_c --checksum sha256 "$repo/rpm"
+rpmfile="$repo/rpm/lecturepad.noarch.rpm"
+cp out/lecturepad.noarch.rpm "$rpmfile"
+rpmsign --define "_gpg_name $key" --define "_openpgp_sign_id $key" --addsign "$rpmfile"
+# Pin the RPM to this release so cached metadata still works after an update.
+createrepo_c --checksum sha256 --baseurl "https://github.com/jjjon-the-great/lecture-pad/releases/download/v$version/" "$repo/rpm"
 "${sign[@]}" --armor --detach-sign "$repo/rpm/repodata/repomd.xml"
 gpg --verify "$repo/rpm/repodata/repomd.xml.asc" "$repo/rpm/repodata/repomd.xml"
 
-deb="lecturepad_${version}_all.deb"
+deb=lecturepad_all.deb
 cp out/lecturepad_all.deb "$repo/apt/$deb"
 cd "$repo/apt"
 {
@@ -35,16 +37,11 @@ cd "$repo/apt"
     echo "SHA256: $(sha256sum "$deb" | cut -d' ' -f1)"
     echo
 } > Packages
-gzip -9cn Packages > Packages.gz
 {
     echo "Origin: Lecturepad"
     echo "Label: Lecturepad"
     echo "Date: $(LC_ALL=C date -Ru)"
     echo "SHA256:"
-    for index in Packages Packages.gz; do
-        printf ' %s %s %s\n' "$(sha256sum "$index" | cut -d' ' -f1)" "$(stat -c %s "$index")" "$index"
-    done
-} > Release
-"${sign[@]}" --clear-sign --output InRelease Release
-"${sign[@]}" --armor --detach-sign --output Release.gpg Release
+    printf ' %s %s Packages\n' "$(sha256sum Packages | cut -d' ' -f1)" "$(stat -c %s Packages)"
+} | "${sign[@]}" --clear-sign --output InRelease
 gpg --verify InRelease

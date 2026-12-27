@@ -1,6 +1,6 @@
 [lecturepad]
 name=Lecturepad
-baseurl=https://raw.githubusercontent.com/jjjon-the-great/lecture-pad/linux-packages/rpm/
+baseurl=https://raw.githubusercontent.com/jjjon-the-great/lecture-pad/main/packaging/linux/rpm/
 enabled=1
 gpgcheck=1
 repo_gpgcheck=1

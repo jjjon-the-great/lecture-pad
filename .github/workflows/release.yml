@@ -9,9 +9,6 @@ on:
       build:
         description: Successful Desktop installers run ID on main
         required: true
-      linux:
-        description: Full linux-packages commit ID containing the signed packages
-        required: true
 
 permissions:
   actions: read
@@ -27,7 +24,6 @@ jobs:
       GH_REPO: ${{ github.repository }}
       VERSION: ${{ inputs.version }}
       BUILD: ${{ inputs.build }}
-      LINUX: ${{ inputs.linux }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -36,31 +32,31 @@ jobs:
         run: |
           set -euo pipefail
           [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
-          [[ "$BUILD" =~ ^[0-9]+$ && "$LINUX" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$BUILD" =~ ^[0-9]+$ ]]
           source_sha=$(gh api "repos/$GH_REPO/actions/runs/$BUILD" --jq '
             select(.path == ".github/workflows/desktop.yml" and .event == "workflow_dispatch" and
                    .head_branch == "main" and .conclusion == "success") | .head_sha')
           [[ "$source_sha" =~ ^[0-9a-f]{40}$ ]]
-          echo "SOURCE_SHA=$source_sha" >> "$GITHUB_ENV"
+          target=$(gh release view "v$VERSION" --json isDraft,targetCommitish \
+            --jq 'select(.isDraft) | .targetCommitish')
+          test "$target" = "$source_sha"
           mkdir assets
           gh run download "$BUILD" -D native --pattern 'lecturepad-macos-*' --pattern 'lecturepad-windows-*'
           for suffix in windows-x64.exe macos-arm64.dmg macos-x86_64.dmg; do
             cp native/*/"Lecturepad-$VERSION-$suffix" assets/
           done
-      - name: Verify the signed package repository before copying release assets
+      - name: Check the signed Linux packages in the draft
         run: |
           set -euo pipefail
-          test "$(gh api "repos/$GH_REPO/commits/linux-packages" --jq .sha)" = "$LINUX"
-          base="https://raw.githubusercontent.com/$GH_REPO/$LINUX"
-          curl -fsSL --retry 3 "$base/apt/InRelease" -o InRelease
-          curl -fsSL --retry 3 "$base/apt/Packages" -o Packages
+          gh release download "v$VERSION" -D assets -p InRelease -p Packages \
+            -p lecturepad_all.deb -p lecturepad.noarch.rpm
           gpg --dearmor < packaging/linux/lecturepad.asc > signing.gpg
-          gpgv --keyring "$PWD/signing.gpg" --output verified-release InRelease
-          awk '$3=="Packages" {print $1 "  Packages"}' verified-release | sha256sum -c -
-          grep -Fx "Version: $VERSION" Packages
-          curl -fsSL --retry 3 "$base/apt/lecturepad_${VERSION}_all.deb" -o assets/lecturepad_all.deb
-          awk '$1=="SHA256:" {print $2 "  assets/lecturepad_all.deb"}' Packages | sha256sum -c -
-          curl -fsSL --retry 3 "$base/rpm/lecturepad-$VERSION.noarch.rpm" -o assets/lecturepad.noarch.rpm
+          gpgv --keyring "$PWD/signing.gpg" --output verified-release assets/InRelease
+          awk '$3=="Packages" {print $1 "  assets/Packages"}' verified-release | sha256sum -c -
+          grep -Fx "Version: $VERSION" assets/Packages
+          grep -Fx "Filename: lecturepad_all.deb" assets/Packages
+          awk '$1=="SHA256:" {print $2 "  assets/lecturepad_all.deb"}' assets/Packages | sha256sum -c -
+          test "$(dpkg-deb -f assets/lecturepad_all.deb Version)" = "$VERSION"
           sudo apt-get update -qq
           sudo apt-get install -y rpm
           mkdir rpmdb
@@ -68,10 +64,9 @@ jobs:
           rpmkeys --dbpath "$PWD/rpmdb" --checksig -v assets/lecturepad.noarch.rpm | tee verification
           grep -E 'Signature.*: OK|signature.*: OK' verification
           test "$(rpm -qp --qf '%{NAME}-%{VERSION}' assets/lecturepad.noarch.rpm)" = "lecturepad-$VERSION"
-      - name: Create a draft tied to the tested source
+      - name: Add the installers and checksums to the draft
         run: |
           set -euo pipefail
           cd assets
           sha256sum *.exe *.dmg *.deb *.rpm > SHA256SUMS
-          gh release create "v$VERSION" --draft --target "$SOURCE_SHA" --title "Lecturepad $VERSION" \
-            --notes-file ../packaging/release-notes.md *.exe *.dmg *.deb *.rpm SHA256SUMS
+          gh release upload "v$VERSION" *.exe *.dmg SHA256SUMS
