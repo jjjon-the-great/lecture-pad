@@ -75,5 +75,8 @@ if ! git -C "$main" diff --cached --quiet; then
     git -C "$main" config user.email '41898282+github-actions[bot]@users.noreply.github.com'
     git -C "$main" commit -m "Update the DNF index for Lecturepad $VERSION"
     gh auth setup-git
+    # A source commit may have landed during the installer upload.
+    git -C "$main" fetch --no-tags origin main
+    git -C "$main" rebase FETCH_HEAD
     git -C "$main" push origin HEAD:refs/heads/main
 fi

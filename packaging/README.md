@@ -1,45 +1,57 @@
-# Building Lecturepad
+# Releasing Lecturepad
 
-Run `python3 desktop.py --self-test` to check the window, icon, local server and study desk. The test uses a temporary library and blocks external requests. It needs Python 3.10 or later and PySide6.
+## Publish a version
 
-## Windows and macOS
+Push a new tag in the form `vMAJOR.MINOR.PATCH`. These commands release the current commit on `main` as 0.1.2.
 
-Run **Desktop installers** in GitHub Actions on `main`. Enter the version without the `v`, for example `0.1.0`. Keep the run ID and commit SHA. Each runner starts its copy of Lecturepad before packaging it.
+```sh
+git push origin main
+git tag -a v0.1.2 -m "Lecturepad 0.1.2"
+git push origin v0.1.2
+```
 
-To build locally, use Python 3.12 with Inno Setup 6 on Windows or Xcode Command Line Tools on macOS. The Mac build uses the host processor architecture.
+Check the [release run](https://github.com/jjjon-the-great/lecture-pad/actions/workflows/release.yml). The tag determines the version and the exact commit to build. A normal branch push, a tag deletion or a prerelease tag such as `v0.1.2-rc1` won’t publish anything.
+
+The workflow runs the tests and builds Windows x64, Apple Silicon, Intel Mac, DEB and RPM packages. It signs the RPM and the APT and DNF indexes, then checks the signatures with [lecturepad.asc](linux/lecturepad.asc). It compares the uploaded files with their SHA-256 checksums before publishing the draft. The release title and description stay empty. [Installation instructions](../README.md#install) live in the README.
+
+APT reads `InRelease` and `Packages` from the latest release. Once the RPM is public, the workflow commits the signed DNF index to `packaging/linux/rpm/repodata/` on `main`. Both package managers download the installers from GitHub Releases.
+
+## Test or retry
+
+To test all five builds, signing and release assembly without publishing, run **Release Lecturepad** manually on `main`. Enter the version without the `v`. The same test is available from the terminal.
+
+```sh
+gh workflow run release.yml --ref main -f version=0.1.2
+```
+
+For just the builds, run **Desktop installers** manually. That workflow uploads the builds to Actions for testing.
+
+If a runner is unavailable or an upload fails, choose **Re-run failed jobs** on the original run. The publisher can finish a draft or retry a failed DNF push using the original files. It won’t replace published files or move the latest release back to an older version. Use a new tag for a code change.
+
+## Signing and access
+
+The repository secret `LECTUREPAD_GPG_PRIVATE_KEY` holds the ASCII-armored private key for the Linux packages. The release workflow passes it only to the signing step. Keep a private backup and limit who can change workflows. The publishing job needs permission to create releases and push the DNF index to `main`.
+
+The Windows installer is unsigned. The Mac app uses an ad hoc signature and isn’t notarized.
+
+## Local builds
+
+Run `python3 desktop.py --self-test` with PySide6 installed to check the desktop window in a temporary library. Run `python3 packaging/icons/render.py` to regenerate the icons.
+
+On Windows, install Inno Setup 6. On macOS, install Xcode Command Line Tools. Use Python 3.12 and run the following from the repository root. The Mac build uses the host processor architecture.
 
 ```sh
 python -m pip install -r packaging/native/requirements.txt
-python packaging/native/build.py 0.1.0
+python packaging/native/build.py 0.1.2
 ```
 
-Run `python packaging/icons/render.py` with PySide6 installed to regenerate the app icons.
-
-## Linux
-
-Check out the commit that passed **Desktop installers**. On Linux, use Bash, dpkg-deb, rpmbuild, rpmsign, createrepo_c, GNU coreutils and GnuPG. Start with an empty `out/` directory. The Linux packages built in CI are unsigned and only used for testing.
-
-Set `GNUPGHOME` to the directory holding the private key for [lecturepad.asc](linux/lecturepad.asc). The default is `~/.local/share/lecturepad-packaging/gnupg`. Keep a private backup of this directory.
+On Linux, start with an empty `out/` directory. The build uses Bash, dpkg-deb, rpmbuild and GNU coreutils. Signing also requires rpmsign, createrepo_c and GnuPG. Set `GNUPGHOME` to the keyring that holds the signing key. The default is `~/.local/share/lecturepad-packaging/gnupg`.
 
 ```sh
-version=0.1.0
+version=0.1.2
 bash packaging/linux/build.sh "$version"
 bash packaging/linux/index.sh
+bash packaging/linux/verify.sh "$version"
 ```
 
-Use the files under `out/repository/`. The script signs the RPM there and signs both package indexes. APT reads `InRelease` and `Packages` from the latest release. DNF reads `repodata/` from `main` and downloads the RPM from the release named in the index.
-
-## Publish a release
-
-Create a draft from the same commit and upload the Linux files. Leave the title and description empty. Installation instructions belong in the [README](../README.md#install).
-
-```sh
-gh api --method POST 'repos/{owner}/{repo}/releases' \
-  -f tag_name="v$version" -f target_commitish="$(git rev-parse HEAD)" -F draft=true
-gh release upload "v$version" out/repository/apt/{InRelease,Packages,lecturepad_all.deb} \
-  out/repository/rpm/lecturepad.noarch.rpm
-```
-
-Run **Stage desktop release** on `main` with the version and the **Desktop installers** run ID. It checks the draft's commit, verifies the Linux packages and adds the EXE, both DMGs and `SHA256SUMS`. Review the files and publish the draft as the latest release.
-
-Once the RPM is public, replace `packaging/linux/rpm/repodata/` on `main` with `out/repository/rpm/repodata/`. Commit that directory and push. Keep the installers on GitHub Releases.
+The signed packages and indexes are in `out/repository/`.
