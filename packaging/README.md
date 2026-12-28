@@ -26,7 +26,7 @@ gh workflow run release.yml --ref main -f version=0.1.2
 
 For just the builds, run **Desktop installers** manually. That workflow uploads the builds to Actions for testing.
 
-If a runner is unavailable or an upload fails, choose **Re-run failed jobs** on the original run. The publisher can finish a draft or retry a failed DNF push using the original files. It won’t replace published files or move the latest release back to an older version. Use a new tag for a code change.
+If GitHub can’t assign a runner, the workflow retries that job once. If it still fails or an upload stops, choose **Re-run failed jobs** on the original run. The publisher can finish a draft or retry a failed DNF push using the original files. It won’t replace published files or move the latest release back to an older version. Use a new tag for a code change.
 
 ## Signing and access
 
