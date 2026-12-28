@@ -1,72 +1,109 @@
-name: Stage desktop release
+name: Release Lecturepad
+run-name: ${{ github.event_name == 'push' && github.ref_name || format('Test release {0}', inputs.version) }}
 
 on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
   workflow_dispatch:
     inputs:
       version:
-        description: Numeric version used by Desktop installers
-        required: true
-      build:
-        description: Successful Desktop installers run ID on main
+        description: Test a release on main without publishing (e.g. 0.1.2)
+        type: string
         required: true
 
 permissions:
+  contents: read
   actions: read
-  contents: write
+
+concurrency:
+  group: lecturepad-release-${{ github.event_name }}
+  queue: max
 
 jobs:
-  draft:
+  version:
+    if: >-
+      (github.event_name == 'push' && github.event.created && !github.event.deleted) ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-24.04
+    outputs:
+      number: ${{ steps.parse.outputs.number }}
+    steps:
+      - id: parse
+        env:
+          TAG: ${{ github.event_name == 'push' && github.ref_name || format('v{0}', inputs.version) }}
+        run: |
+          [[ "$TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
+          echo "number=${TAG#v}" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: version
+    uses: ./.github/workflows/desktop.yml
+    with:
+      version: ${{ needs.version.outputs.number }}
+
+  sign:
+    needs: [version, build]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    if: github.ref == 'refs/heads/main'
     env:
-      GH_TOKEN: ${{ github.token }}
-      GH_REPO: ${{ github.repository }}
-      VERSION: ${{ inputs.version }}
-      BUILD: ${{ inputs.build }}
+      VERSION: ${{ needs.version.outputs.number }}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
-      - name: Verify source and collect the three tested native installers
+      - name: Collect the tested Linux packages
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
-          [[ "$BUILD" =~ ^[0-9]+$ ]]
-          source_sha=$(gh api "repos/$GH_REPO/actions/runs/$BUILD" --jq '
-            select(.path == ".github/workflows/desktop.yml" and .event == "workflow_dispatch" and
-                   .head_branch == "main" and .conclusion == "success") | .head_sha')
-          [[ "$source_sha" =~ ^[0-9a-f]{40}$ ]]
-          target=$(gh release view "v$VERSION" --json isDraft,targetCommitish \
-            --jq 'select(.isDraft) | .targetCommitish')
-          test "$target" = "$source_sha"
-          mkdir assets
-          gh run download "$BUILD" -D native --pattern 'lecturepad-macos-*' --pattern 'lecturepad-windows-*'
-          for suffix in windows-x64.exe macos-arm64.dmg macos-x86_64.dmg; do
-            cp native/*/"Lecturepad-$VERSION-$suffix" assets/
-          done
-      - name: Check the signed Linux packages in the draft
-        run: |
-          set -euo pipefail
-          gh release download "v$VERSION" -D assets -p InRelease -p Packages \
-            -p lecturepad_all.deb -p lecturepad.noarch.rpm
-          gpg --dearmor < packaging/linux/lecturepad.asc > signing.gpg
-          gpgv --keyring "$PWD/signing.gpg" --output verified-release assets/InRelease
-          awk '$3=="Packages" {print $1 "  assets/Packages"}' verified-release | sha256sum -c -
-          grep -Fx "Version: $VERSION" assets/Packages
-          grep -Fx "Filename: lecturepad_all.deb" assets/Packages
-          awk '$1=="SHA256:" {print $2 "  assets/lecturepad_all.deb"}' assets/Packages | sha256sum -c -
-          test "$(dpkg-deb -f assets/lecturepad_all.deb Version)" = "$VERSION"
           sudo apt-get update -qq
-          sudo apt-get install -y rpm
-          mkdir rpmdb
-          rpmkeys --dbpath "$PWD/rpmdb" --import packaging/linux/lecturepad.asc
-          rpmkeys --dbpath "$PWD/rpmdb" --checksig -v assets/lecturepad.noarch.rpm | tee verification
-          grep -E 'Signature.*: OK|signature.*: OK' verification
-          test "$(rpm -qp --qf '%{NAME}-%{VERSION}' assets/lecturepad.noarch.rpm)" = "lecturepad-$VERSION"
-      - name: Add the installers and checksums to the draft
+          sudo apt-get install -y rpm createrepo-c gnupg
+          gh run download "$GITHUB_RUN_ID" -n lecturepad-linux -D out
+          test "$(dpkg-deb -f out/lecturepad_all.deb Version)" = "$VERSION"
+          test "$(rpm -qp --qf '%{VERSION}' out/lecturepad.noarch.rpm)" = "$VERSION"
+      - name: Sign the RPM and both repository indexes
+        env:
+          KEY: ${{ secrets.LECTUREPAD_GPG_PRIVATE_KEY }}
         run: |
           set -euo pipefail
-          cd assets
-          sha256sum *.exe *.dmg *.deb *.rpm > SHA256SUMS
-          gh release upload "v$VERSION" *.exe *.dmg SHA256SUMS
+          : "${KEY:?Set the LECTUREPAD_GPG_PRIVATE_KEY Actions secret}"
+          GNUPGHOME=$(mktemp -d)
+          export GNUPGHOME
+          trap 'gpgconf --kill gpg-agent; rm -rf "$GNUPGHOME"' EXIT
+          printf '%s\n' "$KEY" | gpg --batch --import
+          unset KEY
+          bash packaging/linux/index.sh
+      - name: Verify packages with the public key
+        run: bash packaging/linux/verify.sh "$VERSION"
+      - name: Rehearse release assembly without publishing
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash packaging/publish.sh --dry-run
+      - name: Pass signed packages to the publisher
+        if: github.event_name == 'push'
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: signed-linux
+          path: out/repository/
+          compression-level: 0
+          if-no-files-found: error
+
+  publish:
+    if: github.event_name == 'push'
+    needs: [version, sign]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - name: Publish the installers and update APT and DNF
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.version.outputs.number }}
+        run: |
+          set -euo pipefail
+          gh run download "$GITHUB_RUN_ID" -n signed-linux -D out/repository
+          bash packaging/publish.sh --publish

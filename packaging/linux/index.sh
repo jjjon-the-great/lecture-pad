@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Prepare the GitHub release assets and the DNF index for main.
-# The private key stays on the release machine. Only the public certificate is tracked.
+# Only the public certificate belongs in the repository.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 : "${GNUPGHOME:=$HOME/.local/share/lecturepad-packaging/gnupg}"
@@ -21,7 +21,7 @@ mkdir -p "$repo/apt" "$repo/rpm"
 sign=(gpg --batch --local-user "$key" --digest-algo SHA256)
 rpmfile="$repo/rpm/lecturepad.noarch.rpm"
 cp out/lecturepad.noarch.rpm "$rpmfile"
-rpmsign --define "_gpg_name $key" --define "_openpgp_sign_id $key" --addsign "$rpmfile"
+rpmsign --define "__gpg $(command -v gpg)" --define "_gpg_name $key" --define "_openpgp_sign_id $key" --addsign "$rpmfile"
 # Pin the RPM to this release so cached metadata still works after an update.
 createrepo_c --checksum sha256 --baseurl "https://github.com/jjjon-the-great/lecture-pad/releases/download/v$version/" "$repo/rpm"
 "${sign[@]}" --armor --detach-sign "$repo/rpm/repodata/repomd.xml"
